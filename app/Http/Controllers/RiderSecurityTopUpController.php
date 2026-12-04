@@ -12,13 +12,16 @@ class RiderSecurityTopUpController extends Controller
     {
         $user = $request->user();
         $data = $request->validated();
+        $proof = $data['payment_proof'] ?? null;
 
-        DB::transaction(function () use ($user, $data): void {
+        DB::transaction(function () use ($user, $data, $proof): void {
             $user->riderSecurityDeposit()->firstOrCreate([], ['balance' => 0]);
             $user->riderSecurityTopUps()->create([
                 'amount' => $data['amount'],
                 'payment_method' => $data['payment_method'],
                 'payment_reference' => $data['payment_reference'] ?? null,
+                'payment_proof_data' => $proof?->get(),
+                'payment_proof_mime_type' => $proof?->getMimeType(),
             ]);
         });
 
