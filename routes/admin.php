@@ -30,6 +30,7 @@ Route::middleware(['auth', 'role:admin', 'cache.headers:private;no_store;no_cach
     Route::patch('/riders/{rider}/activate', [RiderController::class, 'activate'])->name('riders.activate');
 
     Route::get('/security-top-ups', [RiderSecurityTopUpController::class, 'index'])->name('security-top-ups.index');
+    Route::get('/security-top-ups/{topUp}/proof', [RiderSecurityTopUpController::class, 'proof'])->name('security-top-ups.proof');
     Route::patch('/security-top-ups/{topUp}/approve', [RiderSecurityTopUpController::class, 'approve'])->name('security-top-ups.approve');
     Route::patch('/security-top-ups/{topUp}/reject', [RiderSecurityTopUpController::class, 'reject'])->name('security-top-ups.reject');
 

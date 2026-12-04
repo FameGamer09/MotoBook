@@ -31,7 +31,7 @@
             <div class="rider-wallet-action-note rider-topup-form">
                 <strong>Security deposit top-up</strong>
                 <p>Submit your payment details. An admin will verify payment before your deposit is credited.</p>
-                <form method="POST" action="{{ route('rider.wallet.security-top-ups.store') }}">
+                <form method="POST" action="{{ route('rider.wallet.security-top-ups.store') }}" enctype="multipart/form-data">
                     @csrf
                     <label for="security-top-up-amount">Amount (₱)</label>
                     <input id="security-top-up-amount" name="amount" type="number" min="1" max="100000" step="0.01" value="{{ old('amount') }}" required>
@@ -42,9 +42,13 @@
                     </select>
                     <label for="security-top-up-reference">GCash reference number</label>
                     <input id="security-top-up-reference" name="payment_reference" value="{{ old('payment_reference') }}" maxlength="100" placeholder="Required for GCash">
+                    <label for="security-top-up-proof">GCash payment screenshot <small>(required for GCash)</small></label>
+                    <input id="security-top-up-proof" name="payment_proof" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="security-top-up-proof-help">
+                    <small id="security-top-up-proof-help">Upload a clear receipt showing the amount and reference number. Never include your GCash MPIN or OTP.</small>
                     @error('amount')<small class="rider-topup-error">{{ $message }}</small>@enderror
                     @error('payment_method')<small class="rider-topup-error">{{ $message }}</small>@enderror
                     @error('payment_reference')<small class="rider-topup-error">{{ $message }}</small>@enderror
+                    @error('payment_proof')<small class="rider-topup-error">{{ $message }}</small>@enderror
                     <button class="rider-wallet-action rider-wallet-action-primary" type="submit">Send Top-up Request</button>
                 </form>
             </div>

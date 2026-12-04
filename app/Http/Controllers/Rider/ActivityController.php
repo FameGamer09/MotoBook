@@ -119,6 +119,11 @@ class ActivityController extends Controller
             'cashOutRequests' => $request->user()->riderCashOutRequests()->latest()->paginate(10),
             'topUps' => RiderSecurityTopUp::query()
                 ->where('user_id', $request->user()->id)
+                ->select([
+                    'id', 'user_id', 'reviewed_by', 'amount', 'balance_after', 'payment_method',
+                    'payment_reference', 'payment_proof_mime_type', 'status', 'review_note',
+                    'reviewed_at', 'created_at', 'updated_at',
+                ])
                 ->latest()
                 ->paginate(10),
             ...$this->navigationState($request, $rider),
