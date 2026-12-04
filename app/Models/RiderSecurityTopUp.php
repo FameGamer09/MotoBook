@@ -14,6 +14,8 @@ class RiderSecurityTopUp extends Model
         'balance_after',
         'payment_method',
         'payment_reference',
+        'payment_proof_data',
+        'payment_proof_mime_type',
         'status',
         'review_note',
         'reviewed_at',
@@ -27,6 +29,8 @@ class RiderSecurityTopUp extends Model
             'reviewed_at' => 'datetime',
         ];
     }
+
+    protected $hidden = ['payment_proof_data'];
 
     public function user(): BelongsTo
     {

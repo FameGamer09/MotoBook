@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rules\File;
 
 class StoreRiderSecurityTopUpRequest extends FormRequest
 {
@@ -26,6 +27,11 @@ class StoreRiderSecurityTopUpRequest extends FormRequest
             'amount' => ['required', 'numeric', 'decimal:0,2', 'min:1', 'max:100000'],
             'payment_method' => ['required', 'in:gcash,cash'],
             'payment_reference' => ['nullable', 'string', 'max:100', 'required_if:payment_method,gcash'],
+            'payment_proof' => [
+                'nullable',
+                'required_if:payment_method,gcash',
+                File::image()->types(['jpg', 'jpeg', 'png', 'webp'])->max('5mb'),
+            ],
         ];
     }
 }

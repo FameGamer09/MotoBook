@@ -6,7 +6,7 @@
 
     <table class="ledger">
         <thead>
-            <tr><th>Rider</th><th>Amount</th><th>Payment</th><th>Reference</th><th>Requested</th><th>Status</th><th>Review</th></tr>
+            <tr><th>Rider</th><th>Amount</th><th>Payment</th><th>Reference</th><th>Proof</th><th>Requested</th><th>Status</th><th>Review</th></tr>
         </thead>
         <tbody>
             @forelse ($topUps as $topUp)
@@ -15,6 +15,7 @@
                     <td>₱{{ number_format($topUp->amount, 2) }}</td>
                     <td>{{ $topUp->payment_method === 'gcash' ? 'GCash' : 'Cash' }}</td>
                     <td class="text-text-dim">{{ $topUp->payment_reference ?: '—' }}</td>
+                    <td>@if ($topUp->payment_method === 'gcash' && $topUp->payment_proof_mime_type)<a class="table-link" href="{{ route('admin.security-top-ups.proof', $topUp) }}" target="_blank" rel="noopener">View screenshot</a>@else<span class="text-text-dim">{{ $topUp->payment_method === 'gcash' ? 'No proof uploaded' : '—' }}</span>@endif</td>
                     <td class="text-text-dim">{{ $topUp->created_at->format('M j, Y · g:i A') }}</td>
                     <td><span class="status-label {{ $topUp->status === 'approved' ? 'ok' : ($topUp->status === 'rejected' ? 'danger' : 'pending') }}">{{ ucfirst($topUp->status) }}</span></td>
                     <td>
@@ -37,7 +38,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="7" class="text-text-dim">No top-up requests yet.</td></tr>
+                <tr><td colspan="8" class="text-text-dim">No top-up requests yet.</td></tr>
             @endforelse
         </tbody>
     </table>
