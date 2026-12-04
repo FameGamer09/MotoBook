@@ -8,6 +8,7 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TransactionController;
 use App\Models\Order;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -15,6 +16,12 @@ Route::get('/', function () {
 });
 
 Route::get('/SD/oliva', [DataController::class, 'handleSerialization']);
+
+Route::get('/A-rider/{path?}', function (?string $path = null): RedirectResponse {
+    abort_if($path === 'api' || str_starts_with($path ?? '', 'api/'), 404);
+
+    return redirect()->route('rider.dashboard');
+})->where('path', '.*');
 
 require __DIR__.'/auth.php';
 
