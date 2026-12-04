@@ -45,7 +45,7 @@
                     <img src="{{ asset('images/825310998_1610647237377200_4391978218746131377_n.png') }}" alt="MotoBook" class="h-10 w-10 rounded-md object-cover">
                     <div class="flex flex-col leading-tight">
                         <span class="font-semibold text-white tracking-tight">Motobook</span>
-                        <span class="text-[11px] text-slate-400">Inventory &amp; POS</span>
+                        <span class="text-[11px] text-slate-400">Administration</span>
                     </div>
                 </div>
 
@@ -59,12 +59,6 @@
                         <i data-lucide="layout-dashboard" class="sidebar-icon"></i>
                         Dashboard
                     </a>
-                    <a href="{{ route('pos.index') }}"
-                       class="sidebar-item {{ request()->routeIs('pos.index') ? 'sidebar-item-active' : '' }}">
-                        <i data-lucide="scan-line" class="sidebar-icon"></i>
-                        Point of Sale
-                    </a>
-
                     <div class="px-3 pb-2 pt-5 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
                         Management
                     </div>

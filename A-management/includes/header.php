@@ -8,7 +8,7 @@ $pageTitle = $pageTitle ?? 'Operations';
 // Determine mode: explicit $pageMode variable, or infer from current script name
 if (empty($pageMode)) {
     $script = basename($_SERVER['PHP_SELF'] ?? 'dashboard.php');
-    $dispatchPages = ['orders.php', 'riders.php', 'remittance.php', 'pos.php', 'dashboard.php'];
+    $dispatchPages = ['orders.php', 'riders.php', 'remittance.php', 'dashboard.php'];
     $pageMode = in_array($script, $dispatchPages, true) ? 'dispatch' : 'store';
 }
 $isPlatform = isPlatformStaff();
@@ -65,18 +65,18 @@ $pwaAssetBase = ($pwaProjectBase === '' ? '/' : rtrim($pwaProjectBase, '/').'/')
 </head>
 <body class="app-mode-<?= $pageMode === 'dispatch' ? 'dispatch' : 'store' ?>">
 <div class="app-wrapper">
-    <?php include __DIR__ . '/sidebar.php'; ?>
+    <?php include __DIR__.'/sidebar.php'; ?>
     <div class="main-content">
         <header class="topbar">
             <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Toggle sidebar" aria-controls="sidebar" aria-expanded="false"><span></span><span></span><span></span></button>
             <div class="topbar-title">
                 <h1><?= e($pageTitle) ?></h1>
-                <p class="subtitle"><?= e(currentUserStoreId() ? 'Store Operations · ' . (currentUser()['store_name'] ?? '') : 'Operations Center') ?></p>
+                <p class="subtitle"><?= e(currentUserStoreId() ? 'Store Operations · '.(currentUser()['store_name'] ?? '') : 'Operations Center') ?></p>
             </div>
 
-            <?php if (!isset($hideModeSwitcher) || !$hideModeSwitcher): ?>
+            <?php if (! isset($hideModeSwitcher) || ! $hideModeSwitcher) { ?>
             <nav class="mode-switcher" aria-label="Workspace mode">
-                <?php if ($isPlatform): ?>
+                <?php if ($isPlatform) { ?>
                     <a class="mode-tab<?= $pageMode === 'dispatch' ? ' active' : '' ?>"
                        data-mode="dispatch"
                        data-url="<?= APP_URL ?>/orders.php?tab=kanban"
@@ -85,7 +85,7 @@ $pwaAssetBase = ($pwaProjectBase === '' ? '/' : rtrim($pwaProjectBase, '/').'/')
                         <i data-lucide="truck"></i>
                         Dispatch
                     </a>
-                <?php endif; ?>
+                <?php } ?>
                     <a class="mode-tab<?= $pageMode === 'store' ? ' active' : '' ?>"
                        data-mode="store"
                        data-url="<?= APP_URL ?>/menu.php"
@@ -95,12 +95,12 @@ $pwaAssetBase = ($pwaProjectBase === '' ? '/' : rtrim($pwaProjectBase, '/').'/')
                         <?= $isPlatform ? 'Store Manager' : 'Store Workspace' ?>
                     </a>
             </nav>
-            <?php endif; ?>
+            <?php } ?>
 
             <div class="topbar-user">
                 <div class="user-info">
                     <strong><?= e($user['name'] ?? 'Staff') ?></strong>
-                    <small><?= e(userTypeLabel()) ?><?= !empty($user['store_name']) ? ' · ' . e($user['store_name']) : '' ?></small>
+                    <small><?= e(userTypeLabel()) ?><?= ! empty($user['store_name']) ? ' · '.e($user['store_name']) : '' ?></small>
                 </div>
                 <div class="avatar cyan" title="<?= e($user['name'] ?? 'Staff') ?>" aria-hidden="true"><?= strtoupper(substr($user['name'] ?? 'S', 0, 1)) ?></div>
                 <a class="btn btn-outline btn-sm" href="<?= ADMIN_URL ?>/logout.php" title="Sign out" aria-label="Sign out">
@@ -110,15 +110,15 @@ $pwaAssetBase = ($pwaProjectBase === '' ? '/' : rtrim($pwaProjectBase, '/').'/')
             </div>
         </header>
         <main class="page-content">
-            <?php if ($msg = flash('success')): ?>
+            <?php if ($msg = flash('success')) { ?>
                 <div class="alert alert-success" role="status">
                     <i data-lucide="check-circle-2"></i>
                     <?= e($msg) ?>
                 </div>
-            <?php endif; ?>
-            <?php if ($msg = flash('error')): ?>
+            <?php } ?>
+            <?php if ($msg = flash('error')) { ?>
                 <div class="alert alert-error" role="alert">
                     <i data-lucide="alert-circle"></i>
                     <?= e($msg) ?>
                 </div>
-            <?php endif; ?>
+            <?php } ?>

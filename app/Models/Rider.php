@@ -86,6 +86,11 @@ class Rider extends Model
         return $this->hasMany(RiderOnlineSession::class);
     }
 
+    public function dailyRemittances(): HasMany
+    {
+        return $this->hasMany(RiderDailyRemittance::class);
+    }
+
     // ---- Helpers ----
 
     public function isOnline(): bool

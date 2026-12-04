@@ -9,10 +9,6 @@
             <h2 class="text-lg font-semibold text-ink tracking-tight">Transactions</h2>
             <p class="text-sm text-ink-subtle mt-1">Search and review sales history, refunds, and payment records.</p>
         </div>
-        <a href="{{ route('pos.index') }}" class="btn-secondary">
-            <i data-lucide="scan-line" class="w-4 h-4"></i>
-            New Sale
-        </a>
     </div>
 
     <div class="card">

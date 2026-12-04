@@ -1,11 +1,9 @@
 <?php
 
-use App\Models\Category;
 use App\Models\CustomDelivery;
 use App\Models\Delivery;
 use App\Models\MenuItem;
 use App\Models\Order;
-use App\Models\Product;
 use App\Models\Store;
 use App\Models\User;
 use App\Services\RiderAssignmentService;
@@ -34,7 +32,6 @@ test('all role dashboards and primary screens render', function () {
         [$cashier, 'products.index'],
         [$cashier, 'categories.index'],
         [$cashier, 'transactions.index'],
-        [$cashier, 'pos.index'],
         [$cashier, 'profile.edit'],
         [$merchant, 'merchant.dashboard'],
         [$merchant, 'merchant.menu.index'],
@@ -70,31 +67,11 @@ test('all role dashboards and primary screens render', function () {
     }
 });
 
-test('POS sale and cancellation restore inventory', function () {
-    $cashier = User::factory()->create(['role' => 'cashier', 'status' => 'active']);
-    $category = Category::create(['name' => 'Smoke Category', 'description' => 'Test']);
-    $product = Product::create([
-        'category_id' => $category->id,
-        'name' => 'Smoke Product',
-        'sku' => 'SMOKE-001',
-        'price' => 10,
-        'quantity' => 5,
-        'low_stock_threshold' => 1,
-        'is_active' => true,
-    ]);
+test('point of sale page is no longer part of MotoBook', function () {
+    $admin = User::factory()->create(['role' => 'admin', 'status' => 'active']);
 
-    $response = $this->actingAs($cashier)->postJson(route('pos.processSale'), [
-        'items' => [['product_id' => $product->id, 'quantity' => 2]],
-        'payment_method' => 'cash',
-    ]);
-
-    $response->assertOk()->assertJsonPath('success', true);
-    $this->assertDatabaseHas('products', ['id' => $product->id, 'quantity' => 3]);
-
-    $transactionId = $response->json('transaction.id');
-    $this->actingAs($cashier)->delete(route('transactions.destroy', $transactionId))->assertRedirect(route('transactions.index'));
-    $this->assertDatabaseHas('products', ['id' => $product->id, 'quantity' => 5]);
-    $this->assertDatabaseHas('transactions', ['id' => $transactionId, 'status' => 'cancelled']);
+    $this->actingAs($admin)->get('/pos')->assertNotFound();
+    $this->postJson('/pos/process-sale')->assertNotFound();
 });
 
 test('customer checkout sends the order to the rider queue without store acceptance', function () {

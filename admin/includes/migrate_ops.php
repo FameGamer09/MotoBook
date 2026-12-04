@@ -68,6 +68,18 @@ function runOperationsMigration(PDO $pdo): void
         $pdo->exec('ALTER TABLE orders ADD COLUMN photo_path VARCHAR(255) NULL AFTER assigned_at');
     }
 
+    if (! columnExists($pdo, 'store_menu_items', 'description')) {
+        $pdo->exec('ALTER TABLE store_menu_items ADD COLUMN description TEXT NULL AFTER price');
+    }
+
+    if (! columnExists($pdo, 'store_menu_items', 'groups_json')) {
+        $pdo->exec('ALTER TABLE store_menu_items ADD COLUMN groups_json LONGTEXT NULL AFTER description');
+    }
+
+    if (! columnExists($pdo, 'store_menu_items', 'image_path')) {
+        $pdo->exec('ALTER TABLE store_menu_items ADD COLUMN image_path VARCHAR(255) NULL AFTER groups_json');
+    }
+
     if (! columnExists($pdo, 'rider_daily_collections', 'collected_by_staff_id')) {
         $pdo->exec('ALTER TABLE rider_daily_collections ADD COLUMN collected_by_staff_id INT UNSIGNED NULL AFTER remitted_by');
     }

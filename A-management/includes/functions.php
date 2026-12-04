@@ -6,6 +6,7 @@ require_once __DIR__.'/../config/app.php';
 require_once __DIR__.'/../../A-rider/includes/dispatch.php';
 require_once __DIR__.'/../../admin/includes/rider_support.php';
 require_once __DIR__.'/../../admin/includes/canonical_rider_status.php';
+require_once __DIR__.'/../../admin/includes/migrate_ops.php';
 
 function getOpsDB(): PDO
 {
@@ -18,6 +19,7 @@ function getOpsDB(): PDO
             PDO::ATTR_EMULATE_PREPARES => false,
         ];
         $pdo = new PDO($dsn, DB_USER, DB_PASS, $options);
+        runOperationsMigration($pdo);
     }
 
     return $pdo;
@@ -196,9 +198,7 @@ function tryLoginManagement(string $email, string $password): array
     return [
         'ok' => false,
         'message' => 'No account exists with that email on this Management Staff Panel.',
-        'hint' => 'This panel is only for Super Admin / Platform Dispatch Staff / Store Staff / Store Owners. '
-                   .'If you are logging in to the Point-of-Sale / Inventory dashboard, use the Laravel app at http://127.0.0.1:8000/login '
-                   .'(POS uses separate accounts like admin@example.com or cashier@example.com).',
+        'hint' => 'This panel is only for Super Admin / Platform Dispatch Staff / Store Staff / Store Owners.',
     ];
 }
 

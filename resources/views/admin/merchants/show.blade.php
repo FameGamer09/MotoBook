@@ -23,6 +23,18 @@
             <span class="detail-value">{{ $store->phone }}</span>
         </div>
         <div class="detail-row">
+            <span class="detail-label">Contact email</span>
+            <span class="detail-value">{{ $store->contact_email ?: '—' }}</span>
+        </div>
+        <div class="detail-row">
+            <span class="detail-label">Tax identification</span>
+            <span class="detail-value">{{ $store->tax_id ?: '—' }}</span>
+        </div>
+        <div class="detail-row">
+            <span class="detail-label">Business permit</span>
+            <span class="detail-value">@if ($store->business_permit_path)<a class="table-link" href="{{ asset('storage/'.$store->business_permit_path) }}" target="_blank" rel="noopener">View uploaded permit</a>@else—@endif</span>
+        </div>
+        <div class="detail-row">
             <span class="detail-label">Address</span>
             <span class="detail-value">{{ $store->address }}</span>
         </div>
