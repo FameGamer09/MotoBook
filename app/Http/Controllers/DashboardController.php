@@ -68,15 +68,23 @@ class DashboardController extends Controller
         }
 
         if ($user->isMerchant()) {
-            return redirect()->route($user->store ? 'merchant.dashboard' : 'merchant.onboarding');
+            return redirect()->route($user->currentStore() ? 'merchant.dashboard' : 'merchant.onboarding');
         }
 
         if ($user->isRider()) {
             return redirect()->route($user->riderProfile ? 'rider.dashboard' : 'rider.onboarding');
         }
 
-        if ($user->isAdmin()) {
+        if ($user->isAdmin() || $user->role === 'ops_manager') {
             return redirect()->route('admin.dashboard');
+        }
+
+        if ($user->role === 'inventory_manager') {
+            return redirect()->route('products.index');
+        }
+
+        if ($user->role === 'support') {
+            return redirect()->route('admin.support.index');
         }
 
         $period = $request->get('period', 'today');

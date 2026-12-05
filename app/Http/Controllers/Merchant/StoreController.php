@@ -9,7 +9,7 @@ class StoreController extends Controller
 {
     public function edit(Request $request)
     {
-        $store = $request->user()->store;
+        $store = $request->user()->currentStore();
 
         if (! $store) {
             return redirect()->route('merchant.onboarding');
@@ -20,7 +20,7 @@ class StoreController extends Controller
 
     public function update(Request $request)
     {
-        $store = $request->user()->store;
+        $store = $request->user()->currentStore();
 
         if (! $store) {
             return redirect()->route('merchant.onboarding');
@@ -58,7 +58,7 @@ class StoreController extends Controller
 
     public function toggle(Request $request)
     {
-        $store = $request->user()->store;
+        $store = $request->user()->currentStore();
 
         if (! $store) {
             return redirect()->route('merchant.onboarding');

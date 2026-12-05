@@ -19,3 +19,18 @@ function motobookAdminSessionSavePath(): string
 
     return $sessionPath;
 }
+
+function motobookLaravelSessionCookieName(): string
+{
+    $configuredCookieName = $_ENV['SESSION_COOKIE'] ?? $_SERVER['SESSION_COOKIE'] ?? getenv('SESSION_COOKIE');
+
+    if (is_string($configuredCookieName) && $configuredCookieName !== '') {
+        return $configuredCookieName;
+    }
+
+    $applicationName = $_ENV['APP_NAME'] ?? $_SERVER['APP_NAME'] ?? getenv('APP_NAME');
+    $applicationName = is_string($applicationName) && $applicationName !== '' ? $applicationName : 'Laravel';
+    $cookiePrefix = strtolower(trim(preg_replace('/[^A-Za-z0-9]+/', '-', $applicationName) ?? '', '-'));
+
+    return ($cookiePrefix !== '' ? $cookiePrefix : 'laravel').'-session';
+}

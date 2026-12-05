@@ -10,14 +10,14 @@ class SettingsController extends Controller
     public function edit(Request $request)
     {
         return view('merchant.settings.edit', [
-            'store' => $request->user()->store,
-            'settings' => $request->user()->store?->settings ?? [],
+            'store' => $request->user()->currentStore(),
+            'settings' => $request->user()->currentStore()?->settings ?? [],
         ]);
     }
 
     public function update(Request $request)
     {
-        $store = $request->user()->store;
+        $store = $request->user()->currentStore();
         $store->update([
             'settings' => [
                 'order_notifications' => $request->boolean('order_notifications'),

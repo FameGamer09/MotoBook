@@ -60,6 +60,10 @@
             </a>
         <?php } else { ?>
             <div class="nav-section-label">Store</div>
+            <a class="nav-item <?= isActivePage('store-profile.php') ?>" href="<?= APP_URL ?>/store-profile.php">
+                <i data-lucide="map-pin"></i>
+                Store Profile
+            </a>
             <a class="nav-item <?= isActivePage('menu.php') ?>" href="<?= APP_URL ?>/menu.php">
                 <i data-lucide="warehouse"></i>
                 Menu Availability

@@ -76,6 +76,7 @@ $managementScripts = [
     '/A-management/index.php' => 'index.php',
     '/A-management/dashboard.php' => 'dashboard.php',
     '/A-management/helpdesk.php' => 'helpdesk.php',
+    '/A-management/logout.php' => 'logout.php',
     '/A-management/menu.php' => 'menu.php',
     '/A-management/orders.php' => 'orders.php',
     '/A-management/promos.php' => 'promos.php',
@@ -83,6 +84,7 @@ $managementScripts = [
     '/A-management/riders.php' => 'riders.php',
     '/A-management/settings.php' => 'settings.php',
     '/A-management/stores.php' => 'stores.php',
+    '/A-management/store-profile.php' => 'store-profile.php',
     '/A-management/tickets.php' => 'tickets.php',
     '/A-management/banners.php' => 'banners.php',
 ];

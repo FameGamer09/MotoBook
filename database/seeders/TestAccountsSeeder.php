@@ -27,15 +27,24 @@ class TestAccountsSeeder extends Seeder
                 ])
                 ->delete();
 
-            User::updateOrCreate(
-                ['email' => 'admin@example.com'],
-                [
-                    'name' => 'Admin',
-                    'password' => 'password',
-                    'role' => 'admin',
-                    'status' => 'active',
-                ],
-            );
+            $hasActiveSuperAdmin = User::query()
+                ->where('role', 'super_admin')
+                ->where('status', 'active')
+                ->exists();
+
+            if ($hasActiveSuperAdmin) {
+                User::query()->where('email', 'admin@example.com')->update(['status' => 'inactive']);
+            } else {
+                User::updateOrCreate(
+                    ['email' => 'admin@example.com'],
+                    [
+                        'name' => 'Admin',
+                        'password' => 'password',
+                        'role' => 'admin',
+                        'status' => 'active',
+                    ],
+                );
+            }
 
             $customer = User::updateOrCreate(
                 ['email' => 'customer@example.com'],

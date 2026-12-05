@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 class SharedPanelAuthentication
@@ -37,5 +38,40 @@ class SharedPanelAuthentication
         require_once base_path('admin/includes/sso.php');
 
         ssoSeedPanelSession($authentication);
+    }
+
+    /**
+     * Start the legacy Store Workspace session for a Laravel merchant linked to a management store.
+     */
+    public function startStoreWorkspaceSession(User $user, int $managementStoreId): ?string
+    {
+        $store = DB::connection('management')->table('partnership_stores')
+            ->where('id', $managementStoreId)
+            ->first(['store_name']);
+
+        if (! $store) {
+            return null;
+        }
+
+        require_once base_path('admin/includes/sso.php');
+
+        ssoSeedPanelSession([
+            'panel' => 'management',
+            'role' => 'store_owner',
+            'data' => [
+                'id' => $managementStoreId,
+                'name' => $user->name,
+                'email' => $user->email,
+                'store_id' => $managementStoreId,
+                'store_name' => $store->store_name,
+                'staff_type' => 'store_owner',
+                'role' => 'store_manager',
+            ],
+        ]);
+
+        $applicationPath = parse_url((string) config('app.url'), PHP_URL_PATH);
+        $baseUrl = is_string($applicationPath) ? rtrim($applicationPath, '/') : '';
+
+        return $baseUrl.'/A-management/menu.php';
     }
 }

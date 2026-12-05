@@ -28,7 +28,7 @@ require __DIR__.'/auth.php';
 Route::middleware(['auth', 'cache.headers:private;no_store;no_cache;must_revalidate;max_age=0'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    Route::middleware('role:admin,cashier')->group(function () {
+    Route::middleware('role:admin,cashier,inventory_manager')->group(function () {
         Route::get('/dashboard/notifications', [DashboardController::class, 'notifications'])
             ->name('dashboard.notifications');
 

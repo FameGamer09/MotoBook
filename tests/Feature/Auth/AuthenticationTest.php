@@ -2,6 +2,8 @@
 
 use App\Models\User;
 use App\Services\SharedPanelAuthentication;
+use Illuminate\Contracts\Encryption\Encrypter;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 
 test('login screen is available to platform users', function () {
     $response = $this->get('/login');
@@ -69,6 +71,36 @@ test('users can logout', function () {
 
     $this->assertGuest();
     $response->assertRedirect('/');
+});
+
+test('users with an expired logout token are signed out without weakening other csrf checks', function () {
+    $this->app->bind(ValidateCsrfToken::class, function ($app) {
+        return new class($app, $app->make(Encrypter::class)) extends ValidateCsrfToken
+        {
+            protected function runningUnitTests()
+            {
+                return false;
+            }
+        };
+    });
+
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->post('/logout', ['_token' => 'expired-token'])
+        ->assertRedirect(route('login'))
+        ->assertSessionHas('status', 'Your session expired. You have been signed out.');
+
+    $this->assertGuest();
+
+    $this->post('/login', ['_token' => 'invalid-token'])
+        ->assertStatus(419);
+});
+
+test('legacy logout clears the configured Laravel session cookie', function () {
+    require_once base_path('admin/config/session.php');
+
+    expect(motobookLaravelSessionCookieName())->toBe(config('session.cookie'));
 });
 
 test('authenticated pages are not cached by the browser', function () {

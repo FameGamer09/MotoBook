@@ -21,6 +21,10 @@ class User extends Authenticatable
         'phone',
         'password',
         'role',
+        'legacy_role',
+        'legacy_account_source',
+        'legacy_account_id',
+        'management_store_id',
         'avatar',
         'status',
         'customer_settings',
@@ -44,6 +48,21 @@ class User extends Authenticatable
     public function store(): HasOne
     {
         return $this->hasOne(Store::class);
+    }
+
+    public function currentStore(): ?Store
+    {
+        if (in_array($this->role, ['merchant', 'store_owner'], true)) {
+            return $this->store;
+        }
+
+        if ($this->role === 'store_manager' && $this->management_store_id) {
+            return Store::withoutGlobalScopes()
+                ->where('management_store_id', $this->management_store_id)
+                ->first();
+        }
+
+        return null;
     }
 
     public function riderProfile(): HasOne
@@ -98,7 +117,7 @@ class User extends Authenticatable
 
     public function isAdmin(): bool
     {
-        return $this->role === 'admin';
+        return in_array($this->role, ['admin', 'super_admin'], true);
     }
 
     public function isRider(): bool
@@ -108,7 +127,7 @@ class User extends Authenticatable
 
     public function isMerchant(): bool
     {
-        return $this->role === 'merchant';
+        return in_array($this->role, ['merchant', 'store_manager', 'store_owner'], true);
     }
 
     public function isCustomer(): bool

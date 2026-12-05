@@ -29,6 +29,51 @@ class AuthenticatedSessionController extends Controller
     public function store(LoginRequest $request, SharedPanelAuthentication $panelAuthentication): RedirectResponse
     {
         if ($request->authenticate()) {
+            $user = $request->user();
+            $password = $request->string('password')->toString();
+
+            if ($user?->isMerchant() && $user->status === 'active') {
+                try {
+                    if (in_array($user->legacy_account_source, ['staff', 'store_owner'], true)
+                        && $user->legacy_account_id !== null) {
+                        $authentication = $panelAuthentication->authenticate($user->email, $password);
+                        $sourceMatches = $user->legacy_account_source === 'staff'
+                            ? ($authentication['panel'] ?? null) === 'management'
+                                && ($authentication['data']['id'] ?? null) === (int) $user->legacy_account_id
+                                && ($authentication['role'] ?? null) === 'store_staff'
+                            : ($authentication['panel'] ?? null) === 'management'
+                                && ($authentication['data']['id'] ?? null) === (int) $user->legacy_account_id
+                                && ($authentication['role'] ?? null) === 'store_owner';
+
+                        if ($sourceMatches) {
+                            $request->session()->regenerate();
+                            $panelAuthentication->startPanelSession($authentication);
+
+                            return redirect()->to($authentication['url']);
+                        }
+                    }
+
+                    $managementStoreId = $user->currentStore()?->management_store_id;
+                    if ($user->role === 'merchant' && $managementStoreId) {
+                        $storeWorkspaceUrl = $panelAuthentication->startStoreWorkspaceSession(
+                            $user,
+                            (int) $managementStoreId,
+                        );
+
+                        if ($storeWorkspaceUrl !== null) {
+                            $request->session()->regenerate();
+
+                            return redirect()->to($storeWorkspaceUrl);
+                        }
+                    }
+                } catch (Throwable $exception) {
+                    Log::warning('Merchant sign-in could not start the management Store Workspace session.', [
+                        'user_id' => $user->id,
+                        'exception' => $exception,
+                    ]);
+                }
+            }
+
             $request->session()->regenerate();
 
             return redirect()->intended(route('dashboard', absolute: false));

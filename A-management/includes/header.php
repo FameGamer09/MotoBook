@@ -103,10 +103,13 @@ $pwaAssetBase = ($pwaProjectBase === '' ? '/' : rtrim($pwaProjectBase, '/').'/')
                     <small><?= e(userTypeLabel()) ?><?= ! empty($user['store_name']) ? ' · '.e($user['store_name']) : '' ?></small>
                 </div>
                 <div class="avatar cyan" title="<?= e($user['name'] ?? 'Staff') ?>" aria-hidden="true"><?= strtoupper(substr($user['name'] ?? 'S', 0, 1)) ?></div>
-                <a class="btn btn-outline btn-sm" href="<?= ADMIN_URL ?>/logout.php" title="Sign out" aria-label="Sign out">
-                    <i data-lucide="log-out"></i>
-                    Sign Out
-                </a>
+                <form method="POST" action="<?= APP_URL ?>/logout.php" class="topbar-logout-form">
+                    <?= csrfField() ?>
+                    <button class="btn btn-outline btn-sm" type="submit" title="Sign out" aria-label="Sign out">
+                        <i data-lucide="log-out"></i>
+                        Log Out
+                    </button>
+                </form>
             </div>
         </header>
         <main class="page-content">

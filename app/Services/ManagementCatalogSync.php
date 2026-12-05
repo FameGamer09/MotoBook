@@ -8,8 +8,8 @@ use App\Models\MenuItemOption;
 use App\Models\MenuItemOptionGroup;
 use App\Models\Store;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Throwable;
@@ -58,18 +58,22 @@ class ManagementCatalogSync
                     $seenStoreIds[] = $sourceStoreId;
                     $localStore = Store::withoutGlobalScopes()->where('management_store_id', $sourceStoreId)->first();
 
-                    $owner = User::firstOrCreate(
-                        ['email' => "management-store-{$sourceStoreId}@motobook.internal"],
-                        [
-                            'name' => $sourceStore->owner_name ?: $sourceStore->store_name.' Management',
-                            'password' => Str::random(64),
-                            'role' => 'merchant',
-                            'status' => 'active',
-                        ]
-                    );
+                    $ownerId = $localStore?->user_id;
+                    if (! $ownerId) {
+                        $owner = User::firstOrCreate(
+                            ['email' => "management-store-{$sourceStoreId}@motobook.internal"],
+                            [
+                                'name' => $sourceStore->owner_name ?: $sourceStore->store_name.' Management',
+                                'password' => Str::random(64),
+                                'role' => 'merchant',
+                                'status' => 'active',
+                            ]
+                        );
+                        $ownerId = $owner->id;
+                    }
 
                     $attributes = [
-                        'user_id' => $localStore?->user_id ?? $owner->id,
+                        'user_id' => $ownerId,
                         'name' => $sourceStore->store_name,
                         'slug' => Str::slug($sourceStore->store_name).'-managed-'.$sourceStoreId,
                         'description' => null,
@@ -89,6 +93,15 @@ class ManagementCatalogSync
                     } else {
                         $localStore = Store::withoutGlobalScopes()->create($attributes);
                     }
+
+                    DB::table('orders')
+                        ->where('store_id', $localStore->id)
+                        ->whereIn('status', ['pending', 'accepted', 'preparing', 'ready_for_pickup', 'assigned', 'out_for_delivery'])
+                        ->update([
+                            'merchant_lat' => $sourceStore->latitude,
+                            'merchant_lng' => $sourceStore->longitude,
+                            'pickup_address' => $sourceStore->branch_address,
+                        ]);
 
                     foreach ($sourceItems->get($sourceStoreId, collect()) as $sourceItem) {
                         $sourceItemId = (int) $sourceItem->id;

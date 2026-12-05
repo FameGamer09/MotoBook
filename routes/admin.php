@@ -11,9 +11,10 @@ use App\Http\Controllers\Admin\RiderController;
 use App\Http\Controllers\Admin\RiderSecurityTopUpController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\StaffController;
+use App\Http\Controllers\Admin\SupportController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth', 'role:admin', 'cache.headers:private;no_store;no_cache;must_revalidate;max_age=0'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'role:admin,super_admin,ops_manager', 'cache.headers:private;no_store;no_cache;must_revalidate;max_age=0'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
     Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
@@ -21,7 +22,9 @@ Route::middleware(['auth', 'role:admin', 'cache.headers:private;no_store;no_cach
     Route::get('/remittance/export/pdf', [RemittanceController::class, 'exportPdf'])->name('remittance.pdf');
     Route::get('/remittance/export', [RemittanceController::class, 'export'])->name('remittance.export');
     Route::post('/remittance/{rider}/audit', [RemittanceController::class, 'audit'])->name('remittance.audit');
+});
 
+Route::middleware(['auth', 'role:admin,super_admin', 'cache.headers:private;no_store;no_cache;must_revalidate;max_age=0'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/staff', [StaffController::class, 'index'])->name('staff.index');
     Route::post('/staff', [StaffController::class, 'store'])->name('staff.store');
     Route::patch('/staff/{staff}/status', [StaffController::class, 'updateStatus'])->name('staff.status');
@@ -66,4 +69,9 @@ Route::middleware(['auth', 'role:admin', 'cache.headers:private;no_store;no_cach
     Route::post('/promotions', [PromotionController::class, 'store'])->name('promotions.store');
     Route::patch('/promotions/{promotion}', [PromotionController::class, 'update'])->name('promotions.update');
     Route::patch('/promotions/{promotion}/toggle', [PromotionController::class, 'toggle'])->name('promotions.toggle');
+});
+
+Route::middleware(['auth', 'role:admin,super_admin,support', 'cache.headers:private;no_store;no_cache;must_revalidate;max_age=0'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/support', [SupportController::class, 'index'])->name('support.index');
+    Route::patch('/support/{type}/{ticket}', [SupportController::class, 'update'])->name('support.update');
 });

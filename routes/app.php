@@ -11,6 +11,7 @@ use App\Http\Controllers\Customer\ProfileController as CustomerProfileController
 use App\Http\Controllers\Customer\StoreDetailController;
 use App\Http\Controllers\Merchant\DashboardController as MerchantDashboardController;
 use App\Http\Controllers\Merchant\MenuController as MerchantMenuController;
+use App\Http\Controllers\Merchant\OrderController as MerchantOrderController;
 use App\Http\Controllers\Merchant\OnboardingController as MerchantOnboardingController;
 use App\Http\Controllers\Merchant\SalesController as MerchantSalesController;
 use App\Http\Controllers\Merchant\SettingsController as MerchantSettingsController;
@@ -94,10 +95,16 @@ Route::middleware(['auth', 'role:customer', 'cache.headers:private;no_store;no_c
 });
 
 // ---- Merchant ----
-Route::middleware(['auth', 'role:merchant', 'cache.headers:private;no_store;no_cache;must_revalidate;max_age=0'])->prefix('merchant')->name('merchant.')->group(function () {
+Route::middleware(['auth', 'role:merchant,store_manager,store_owner', 'cache.headers:private;no_store;no_cache;must_revalidate;max_age=0'])->prefix('merchant')->name('merchant.')->group(function () {
     Route::get('/onboarding', [MerchantOnboardingController::class, 'show'])->name('onboarding');
     Route::post('/onboarding', [MerchantOnboardingController::class, 'store'])->name('onboarding.store');
     Route::get('/dashboard', [MerchantDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/orders', [MerchantOrderController::class, 'index'])->name('orders.index');
+    Route::get('/orders/{order}', [MerchantOrderController::class, 'show'])->name('orders.show');
+    Route::post('/orders/{order}/accept', [MerchantOrderController::class, 'accept'])->name('orders.accept');
+    Route::post('/orders/{order}/reject', [MerchantOrderController::class, 'reject'])->name('orders.reject');
+    Route::post('/orders/{order}/preparing', [MerchantOrderController::class, 'preparing'])->name('orders.preparing');
+    Route::post('/orders/{order}/ready', [MerchantOrderController::class, 'ready'])->name('orders.ready');
     Route::get('/menu', [MerchantMenuController::class, 'index'])->name('menu.index');
     Route::post('/menu/categories', [MerchantMenuController::class, 'storeCategory'])->name('menu.categories.store');
     Route::delete('/menu/categories/{category}', [MerchantMenuController::class, 'destroyCategory'])->name('menu.categories.destroy');
