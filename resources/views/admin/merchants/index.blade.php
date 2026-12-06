@@ -9,9 +9,21 @@
                 @csrf
                 <label class="admin-field">Store name<input name="store_name" value="{{ old('store_name') }}" required class="input">@error('store_name')<small>{{ $message }}</small>@enderror</label>
                 <label class="admin-field">Category<input name="category" value="{{ old('category') }}" required class="input" placeholder="Fast food, grocery..."></label>
-                <label class="admin-field xl:col-span-2">Branch address<input name="branch_address" value="{{ old('branch_address') }}" required class="input">@error('branch_address')<small>{{ $message }}</small>@enderror</label>
-                <label class="admin-field">Latitude<input name="latitude" type="number" step="any" value="{{ old('latitude') }}" class="input"></label>
-                <label class="admin-field">Longitude<input name="longitude" type="number" step="any" value="{{ old('longitude') }}" class="input"></label>
+                <label class="admin-field xl:col-span-2">Branch address<input id="branch_address" name="branch_address" value="{{ old('branch_address') }}" required class="input">@error('branch_address')<small>{{ $message }}</small>@enderror</label>
+                <div class="admin-location-picker xl:col-span-4" data-location-picker data-map-picker data-latitude-target="latitude" data-longitude-target="longitude" data-address-target="branch_address">
+                    <div class="admin-location-search">
+                        <label class="admin-field">Find address on map<input type="search" data-address-search class="input" placeholder="Search a street, landmark, or place" autocomplete="off"></label>
+                        <button class="btn-primary" type="button" data-address-search-button>Find location</button>
+                    </div>
+                    <p class="location-map-instructions">Search for the address, then adjust the pin to the exact branch entrance. The address and coordinates will be filled in automatically.</p>
+                    <div class="admin-location-map" data-location-map aria-label="Choose the partnership store location on the map"></div>
+                    <button class="admin-location-current" type="button" data-use-current-location>Use this device's location</button>
+                    <p class="admin-location-status" data-location-status role="status" aria-live="polite">Search for an address or click the map to set the branch location.</p>
+                    @error('latitude')<small>{{ $message }}</small>@enderror
+                    @error('longitude')<small>{{ $message }}</small>@enderror
+                    <input type="hidden" id="latitude" name="latitude" value="{{ old('latitude') }}">
+                    <input type="hidden" id="longitude" name="longitude" value="{{ old('longitude') }}">
+                </div>
                 <label class="admin-field">Contact phone<input name="contact_phone" value="{{ old('contact_phone') }}" class="input"></label>
                 <label class="admin-field">Contact email<input name="contact_email" type="email" value="{{ old('contact_email') }}" class="input"></label>
                 <label class="admin-field">Operating hours<input name="operating_hours" value="{{ old('operating_hours', '08:00 - 22:00') }}" class="input"></label>
@@ -25,6 +37,7 @@
             </form>
         </div>
     </section>
+    @include('components.location-picker-script')
 
     <section class="admin-panel">
         <header class="admin-panel-heading"><h2>Partner stores directory</h2><a href="{{ route('admin.merchants.export') }}" class="admin-signout">Export CSV</a></header>

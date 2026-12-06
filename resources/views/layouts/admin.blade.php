@@ -11,6 +11,9 @@
     <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/motobook-app-192.png') }}">
     <link rel="apple-touch-icon" href="{{ asset('images/motobook-app-192.png') }}">
     <title>@yield('title', 'MotoBook Admin')</title>
+    @if (($pageCss ?? '') === 'admin-merchants')
+        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    @endif
     @vite(['resources/css/app.css', 'resources/css/pages/' . ($pageCss ?? 'admin-dashboard') . '.css'])
     <script src="{{ asset('js/pwa-install.js') }}" defer></script>
 </head>

@@ -16,6 +16,8 @@ test('admin can onboard a partnership store and its owner account', function () 
             'store_name' => 'Harbor Cafe',
             'category' => 'Cafe',
             'branch_address' => 'Roxas City',
+            'latitude' => '11.5850',
+            'longitude' => '122.7511',
             'contact_phone' => '09170000000',
             'contact_email' => 'store@example.test',
             'tax_id' => 'TIN-12345',
@@ -34,10 +36,45 @@ test('admin can onboard a partnership store and its owner account', function () 
     expect($owner->role)->toBe('merchant')
         ->and($owner->status)->toBe('inactive')
         ->and(Hash::check('temporary-password', $owner->password))->toBeTrue()
+        ->and((float) $store->latitude)->toBe(11.585)
+        ->and((float) $store->longitude)->toBe(122.7511)
         ->and($store->contact_email)->toBe('store@example.test')
         ->and($store->tax_id)->toBe('TIN-12345')
         ->and($store->is_verified)->toBeFalse();
     Storage::disk('public')->assertExists($store->business_permit_path);
+});
+
+test('partnership store form uses a map picker instead of visible coordinate fields', function () {
+    $admin = User::factory()->create(['role' => 'admin', 'status' => 'active']);
+
+    $this->actingAs($admin)
+        ->get(route('admin.merchants.index'))
+        ->assertSuccessful()
+        ->assertSee('data-address-target="branch_address"', false)
+        ->assertSee('data-address-search', false)
+        ->assertSee('data-location-map', false)
+        ->assertSee('type="hidden" id="latitude" name="latitude"', false)
+        ->assertSee('type="hidden" id="longitude" name="longitude"', false)
+        ->assertDontSee('name="latitude" type="number"', false)
+        ->assertDontSee('name="longitude" type="number"', false);
+});
+
+test('partnership store onboarding requires a selected map location', function () {
+    $admin = User::factory()->create(['role' => 'admin', 'status' => 'active']);
+
+    $this->actingAs($admin)
+        ->post(route('admin.merchants.store'), [
+            'store_name' => 'Harbor Cafe',
+            'category' => 'Cafe',
+            'branch_address' => 'Roxas City',
+            'commission_rate' => '10.00',
+            'owner_name' => 'Store Owner',
+            'owner_email' => 'owner@example.test',
+            'owner_password' => 'temporary-password',
+        ])
+        ->assertSessionHasErrors(['latitude', 'longitude']);
+
+    $this->assertDatabaseMissing('users', ['email' => 'owner@example.test']);
 });
 
 test('admin can create an unverified rider account', function () {

@@ -2,3 +2,63 @@
 
 @tailwind base;
 @tailwind components;
+
+.admin-location-picker {
+    display: grid;
+    gap: 0.75rem;
+    padding: 1rem;
+    border: 1px solid #dbe3eb;
+    border-radius: 0.9rem;
+    background: #f8fafc;
+}
+
+.admin-location-search {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 0.75rem;
+}
+
+.admin-location-search .admin-field {
+    margin: 0;
+}
+
+.admin-location-map {
+    height: 320px;
+    min-height: 260px;
+    overflow: hidden;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.75rem;
+}
+
+.admin-location-picker .location-map-instructions,
+.admin-location-status {
+    margin: 0;
+    color: #64748b;
+    font-size: 0.85rem;
+}
+
+.admin-location-current {
+    justify-self: start;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: #087b94;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+@media (max-width: 640px) {
+    .admin-location-search {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-location-search .btn-primary {
+        width: 100%;
+    }
+
+    .admin-location-map {
+        height: 280px;
+    }
+}
