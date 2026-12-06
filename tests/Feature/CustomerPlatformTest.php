@@ -179,7 +179,6 @@ test('public registration creates an active customer account and wallet', functi
         'name' => 'Customer Example',
         'email' => 'customer@example.com',
         'phone' => '09171234567',
-        'role' => 'customer',
         'password' => 'StrongPassword!123',
         'password_confirmation' => 'StrongPassword!123',
     ]);
@@ -196,33 +195,21 @@ test('public registration creates an active customer account and wallet', functi
     $this->assertDatabaseHas('wallets', ['user_id' => $user->id, 'balance' => 0]);
 });
 
-test('merchant and rider registration remains pending admin activation', function (string $role, string $onboardingRoute) {
+test('public registration cannot create merchant or rider accounts', function (string $role) {
     $email = "{$role}@example.com";
-    $response = $this->post(route('register'), [
+    $this->post(route('register'), [
         'name' => ucfirst($role).' Applicant',
         'email' => $email,
         'phone' => $role === 'rider' ? '09171234568' : '09171234569',
         'role' => $role,
         'password' => 'StrongPassword!123',
         'password_confirmation' => 'StrongPassword!123',
-    ]);
+    ])->assertSessionHasErrors('role');
 
-    $user = User::where('email', $email)->firstOrFail();
-
-    $response->assertRedirect(route($onboardingRoute));
-    $this->assertAuthenticatedAs($user);
-    $this->assertDatabaseHas('users', [
-        'id' => $user->id,
-        'role' => $role,
-        'status' => 'inactive',
-    ]);
-
-    if ($role === 'rider') {
-        $this->assertDatabaseHas('riders', ['user_id' => $user->id, 'status' => 'offline']);
-    }
+    $this->assertDatabaseMissing('users', ['email' => $email]);
 })->with([
-    'merchant' => ['merchant', 'merchant.onboarding'],
-    'rider' => ['rider', 'rider.onboarding'],
+    'merchant',
+    'rider',
 ]);
 
 test('public registration cannot create an administrator account', function () {

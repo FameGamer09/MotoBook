@@ -35,29 +35,21 @@ class RegisteredUserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'phone' => ['required', 'string', 'max:20', 'unique:users,phone'],
-            'role' => ['required', 'in:customer,merchant,rider'],
+            'role' => ['prohibited'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
 
         $user = DB::transaction(function () use ($validated): User {
-            $role = $validated['role'];
             $user = User::create([
                 'name' => $validated['name'],
                 'email' => $validated['email'],
                 'phone' => $validated['phone'],
                 'password' => Hash::make($validated['password']),
-                'role' => $role,
-                'status' => $role === 'customer' ? 'active' : 'inactive',
+                'role' => 'customer',
+                'status' => 'active',
             ]);
 
             $user->wallet()->create(['balance' => 0]);
-
-            if ($role === 'rider') {
-                $user->riderProfile()->create([
-                    'vehicle_type' => 'motorcycle',
-                    'status' => 'offline',
-                ]);
-            }
 
             return $user;
         });
@@ -66,10 +58,6 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
 
-        return match ($user->role) {
-            'merchant' => redirect()->route('merchant.onboarding'),
-            'rider' => redirect()->route('rider.onboarding'),
-            default => redirect()->route('customer.restaurants'),
-        };
+        return redirect()->route('customer.restaurants');
     }
 }
