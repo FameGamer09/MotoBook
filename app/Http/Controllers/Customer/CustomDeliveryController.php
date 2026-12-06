@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\CustomDelivery;
 use App\Models\CustomerNotification;
 use App\Models\Rider;
+use App\Services\OrientalMindoroBoundary;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class CustomDeliveryController extends Controller
 {
@@ -21,25 +23,36 @@ class CustomDeliveryController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(Request $request, OrientalMindoroBoundary $boundary)
     {
         $data = $request->validate([
             'pickup_address' => ['required', 'string', 'max:500'],
             'pickup_landmark' => ['nullable', 'string', 'max:255'],
             'sender_name' => ['required', 'string', 'max:120'],
             'sender_phone' => ['required', 'string', 'max:30'],
-            'pickup_latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:pickup_longitude'],
-            'pickup_longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:pickup_latitude'],
+            'pickup_latitude' => ['required', 'numeric', 'between:-90,90'],
+            'pickup_longitude' => ['required', 'numeric', 'between:-180,180'],
             'dropoff_address' => ['required', 'string', 'max:500'],
             'dropoff_landmark' => ['nullable', 'string', 'max:255'],
             'recipient_name' => ['required', 'string', 'max:120'],
             'recipient_phone' => ['required', 'string', 'max:30'],
-            'dropoff_latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:dropoff_longitude'],
-            'dropoff_longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:dropoff_latitude'],
+            'dropoff_latitude' => ['required', 'numeric', 'between:-90,90'],
+            'dropoff_longitude' => ['required', 'numeric', 'between:-180,180'],
             'package_category' => ['required', 'in:documents,small_parcel,other'],
             'description' => ['required', 'string', 'max:1000'],
             'payment_method' => ['required', 'in:cod,gcash'],
         ]);
+
+        $locationErrors = [];
+        if (! $boundary->contains((float) $data['pickup_latitude'], (float) $data['pickup_longitude'])) {
+            $locationErrors['pickup_latitude'] = OrientalMindoroBoundary::LOCATION_ERROR_MESSAGE;
+        }
+        if (! $boundary->contains((float) $data['dropoff_latitude'], (float) $data['dropoff_longitude'])) {
+            $locationErrors['dropoff_latitude'] = OrientalMindoroBoundary::LOCATION_ERROR_MESSAGE;
+        }
+        if ($locationErrors !== []) {
+            throw ValidationException::withMessages($locationErrors);
+        }
 
         $customDelivery = DB::transaction(function () use ($data, $request) {
             $customDelivery = $request->user()->customDeliveries()->create([

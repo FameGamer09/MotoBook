@@ -7,6 +7,7 @@ use App\Models\CustomDelivery;
 use App\Models\CustomerNotification;
 use App\Models\Rider;
 use App\Models\User;
+use App\Services\OrientalMindoroBoundary;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 
 class CustomDeliveryController extends Controller
 {
-    public function location(Request $request, CustomDelivery $customDelivery): JsonResponse
+    public function location(Request $request, CustomDelivery $customDelivery, OrientalMindoroBoundary $boundary): JsonResponse
     {
         $rider = $this->rider($request);
         abort_unless($customDelivery->rider_id === $rider->id && in_array($customDelivery->status, ['accepted', 'picked_up'], true), 404);
@@ -23,6 +24,7 @@ class CustomDeliveryController extends Controller
             'longitude' => ['required', 'numeric', 'between:-180,180'],
             'accuracy_m' => ['required', 'numeric', 'between:1,500'],
         ]);
+        $boundary->assertContains((float) $validated['latitude'], (float) $validated['longitude']);
         $rider->update([
             'current_latitude' => $validated['latitude'],
             'current_longitude' => $validated['longitude'],

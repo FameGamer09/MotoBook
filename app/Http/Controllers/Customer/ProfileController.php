@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Address;
 use App\Models\Order;
 use App\Models\Review;
+use App\Services\OrientalMindoroBoundary;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -58,7 +59,7 @@ class ProfileController extends Controller
         return view('customer.profile-edit', ['user' => $request->user()]);
     }
 
-    public function storeAddress(Request $request)
+    public function storeAddress(Request $request, OrientalMindoroBoundary $boundary): RedirectResponse
     {
         $validated = $request->validate([
             'label' => ['required', 'string', 'max:50'],
@@ -67,6 +68,7 @@ class ProfileController extends Controller
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],
         ]);
+        $boundary->assertContains((float) $validated['latitude'], (float) $validated['longitude']);
 
         $makeDefault = $request->user()->addresses()->count() === 0; // first address is auto-default
 
@@ -78,7 +80,7 @@ class ProfileController extends Controller
         return back()->with('status', 'Address added.');
     }
 
-    public function updateAddressLocation(Request $request, Address $address): RedirectResponse
+    public function updateAddressLocation(Request $request, Address $address, OrientalMindoroBoundary $boundary): RedirectResponse
     {
         abort_unless($address->user_id === $request->user()->id, 403);
 
@@ -86,6 +88,7 @@ class ProfileController extends Controller
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],
         ]);
+        $boundary->assertContains((float) $validated['latitude'], (float) $validated['longitude']);
 
         $address->update($validated);
 

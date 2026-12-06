@@ -10,7 +10,7 @@
                 <label class="admin-field">Store name<input name="store_name" value="{{ old('store_name') }}" required class="input">@error('store_name')<small>{{ $message }}</small>@enderror</label>
                 <label class="admin-field">Category<input name="category" value="{{ old('category') }}" required class="input" placeholder="Fast food, grocery..."></label>
                 <label class="admin-field xl:col-span-2">Branch address<input id="branch_address" name="branch_address" value="{{ old('branch_address') }}" required class="input">@error('branch_address')<small>{{ $message }}</small>@enderror</label>
-                <div class="admin-location-picker xl:col-span-4" data-location-picker data-map-picker data-latitude-target="latitude" data-longitude-target="longitude" data-address-target="branch_address">
+                <div class="admin-location-picker xl:col-span-4" data-location-picker data-map-picker data-latitude-target="latitude" data-longitude-target="longitude" data-address-target="branch_address" data-boundary-url="{{ asset('data/oriental-mindoro-boundary.geojson') }}">
                     <div class="admin-location-search">
                         <label class="admin-field">Find address on map<input type="search" data-address-search class="input" placeholder="Search a street, landmark, or place" autocomplete="off"></label>
                         <button class="btn-primary" type="button" data-address-search-button>Find location</button>

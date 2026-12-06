@@ -15,9 +15,9 @@ test('admin can onboard a partnership store and its owner account', function () 
         ->post(route('admin.merchants.store'), [
             'store_name' => 'Harbor Cafe',
             'category' => 'Cafe',
-            'branch_address' => 'Roxas City',
-            'latitude' => '11.5850',
-            'longitude' => '122.7511',
+            'branch_address' => 'Calapan City, Oriental Mindoro',
+            'latitude' => '13.4110',
+            'longitude' => '121.1800',
             'contact_phone' => '09170000000',
             'contact_email' => 'store@example.test',
             'tax_id' => 'TIN-12345',
@@ -36,8 +36,8 @@ test('admin can onboard a partnership store and its owner account', function () 
     expect($owner->role)->toBe('merchant')
         ->and($owner->status)->toBe('inactive')
         ->and(Hash::check('temporary-password', $owner->password))->toBeTrue()
-        ->and((float) $store->latitude)->toBe(11.585)
-        ->and((float) $store->longitude)->toBe(122.7511)
+        ->and((float) $store->latitude)->toBe(13.411)
+        ->and((float) $store->longitude)->toBe(121.18)
         ->and($store->contact_email)->toBe('store@example.test')
         ->and($store->tax_id)->toBe('TIN-12345')
         ->and($store->is_verified)->toBeFalse();
@@ -53,6 +53,7 @@ test('partnership store form uses a map picker instead of visible coordinate fie
         ->assertSee('data-address-target="branch_address"', false)
         ->assertSee('data-address-search', false)
         ->assertSee('data-location-map', false)
+        ->assertSee('data-boundary-url="', false)
         ->assertSee('type="hidden" id="latitude" name="latitude"', false)
         ->assertSee('type="hidden" id="longitude" name="longitude"', false)
         ->assertDontSee('name="latitude" type="number"', false)
@@ -75,6 +76,26 @@ test('partnership store onboarding requires a selected map location', function (
         ->assertSessionHasErrors(['latitude', 'longitude']);
 
     $this->assertDatabaseMissing('users', ['email' => 'owner@example.test']);
+});
+
+test('partnership store onboarding rejects locations outside Oriental Mindoro', function () {
+    $admin = User::factory()->create(['role' => 'admin', 'status' => 'active']);
+
+    $this->actingAs($admin)
+        ->post(route('admin.merchants.store'), [
+            'store_name' => 'Harbor Cafe',
+            'category' => 'Cafe',
+            'branch_address' => 'Roxas City, Capiz',
+            'latitude' => '11.5850',
+            'longitude' => '122.7511',
+            'commission_rate' => '10.00',
+            'owner_name' => 'Store Owner',
+            'owner_email' => 'outside-owner@example.test',
+            'owner_password' => 'temporary-password',
+        ])
+        ->assertSessionHasErrors(['latitude']);
+
+    $this->assertDatabaseMissing('users', ['email' => 'outside-owner@example.test']);
 });
 
 test('admin can create an unverified rider account', function () {

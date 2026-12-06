@@ -916,7 +916,7 @@
         if (speed != null) payload.speed = Number(speed.toFixed(3));
 
         try {
-            await fetch(LOCATION_URL, {
+            const response = await fetch(LOCATION_URL, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -927,6 +927,13 @@
                 credentials: 'same-origin',
                 body: JSON.stringify(payload),
             });
+            if (!response.ok) {
+                const result = await response.json().catch(() => ({}));
+                const validationMessage = Object.values(result.errors || {}).flat()[0];
+                const message = validationMessage || result.message || 'Location update rejected.';
+                setGpsError(message.includes('Oriental Mindoro') ? 'OUTSIDE SERVICE AREA' : 'LOCATION UPDATE FAILED');
+                throw new Error(message);
+            }
         } catch (err) {
             console.warn('[GPS] API update failed:', err);
         }

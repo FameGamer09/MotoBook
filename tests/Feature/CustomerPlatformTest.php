@@ -18,7 +18,56 @@ test('customers can choose delivery coordinates from a map on saved addresses', 
         ->assertSee('data-map-picker', false)
         ->assertSee('data-location-map', false)
         ->assertSee('Tap the map or drag the pin', false)
+        ->assertSee('data-boundary-url="', false)
         ->assertSee('openstreetmap.org/copyright', false);
+});
+
+test('customers can only save and update addresses inside Oriental Mindoro', function () {
+    $customer = User::factory()->create(['role' => 'customer', 'status' => 'active']);
+
+    $this->actingAs($customer)
+        ->post(route('customer.addresses.store'), [
+            'label' => 'Home',
+            'address_line' => 'Calapan City',
+            'latitude' => '13.4110',
+            'longitude' => '121.1800',
+        ])
+        ->assertRedirect();
+
+    $address = $customer->addresses()->firstOrFail();
+
+    $this->post(route('customer.addresses.store'), [
+        'label' => 'Outside',
+        'address_line' => 'Roxas City',
+        'latitude' => '11.5850',
+        'longitude' => '122.7511',
+    ])->assertSessionHasErrors('latitude');
+
+    $this->patch(route('customer.addresses.location', $address), [
+        'latitude' => '11.5850',
+        'longitude' => '122.7511',
+    ])->assertSessionHasErrors('latitude');
+
+    expect((float) $address->fresh()->latitude)->toBe(13.411)
+        ->and((float) $address->fresh()->longitude)->toBe(121.18);
+});
+
+test('checkout rejects a saved address outside Oriental Mindoro', function () {
+    $customer = User::factory()->create(['role' => 'customer', 'status' => 'active']);
+    $address = $customer->addresses()->create([
+        'label' => 'Old address',
+        'address_line' => 'Roxas City',
+        'latitude' => 11.585,
+        'longitude' => 122.751,
+    ]);
+
+    $this->actingAs($customer)
+        ->post(route('customer.checkout.place'), [
+            'address_id' => $address->id,
+            'payment_method' => 'cod',
+        ])
+        ->assertRedirect(route('customer.addresses'))
+        ->assertSessionHasErrors('address_id');
 });
 
 test('checkout confirmation renders the restaurant from the order relationship', function () {
@@ -113,8 +162,33 @@ test('custom delivery form presents package choices and a fixed order action', f
         ->assertSee('name="package_category" value="documents"', false)
         ->assertSee('name="package_category" value="small_parcel"', false)
         ->assertSee('name="package_category" value="other"', false)
+        ->assertSee('data-boundary-url="', false)
         ->assertSee('Verify Order Details')
         ->assertDontSee('aria-label="Customer navigation"', false);
+});
+
+test('custom delivery requests require pickup and drop-off locations inside Oriental Mindoro', function () {
+    $customer = User::factory()->create(['role' => 'customer', 'status' => 'active']);
+
+    $this->actingAs($customer)
+        ->post(route('customer.custom-delivery.store'), [
+            'pickup_address' => 'Calapan City',
+            'pickup_latitude' => '13.4110',
+            'pickup_longitude' => '121.1800',
+            'sender_name' => 'Sender',
+            'sender_phone' => '09170000001',
+            'dropoff_address' => 'Roxas City',
+            'dropoff_latitude' => '11.5850',
+            'dropoff_longitude' => '122.7511',
+            'recipient_name' => 'Recipient',
+            'recipient_phone' => '09170000002',
+            'package_category' => 'documents',
+            'description' => 'Signed contract papers',
+            'payment_method' => 'cod',
+        ])
+        ->assertSessionHasErrors('dropoff_latitude');
+
+    $this->assertDatabaseCount('custom_deliveries', 0);
 });
 
 test('customer navigation only shows the inbox indicator for unread messages', function (string $notificationState, bool $expectsIndicator) {

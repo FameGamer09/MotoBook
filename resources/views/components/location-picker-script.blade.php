@@ -49,6 +49,100 @@
         return request;
     };
 
+    const pointInRing = (longitude, latitude, ring) => {
+        let inside = false;
+        let previousIndex = ring.length - 1;
+
+        for (let currentIndex = 0; currentIndex < ring.length; currentIndex++) {
+            const [currentLongitude, currentLatitude] = ring[currentIndex];
+            const [previousLongitude, previousLatitude] = ring[previousIndex];
+            const crossProduct = (longitude - currentLongitude) * (previousLatitude - currentLatitude)
+                - (latitude - currentLatitude) * (previousLongitude - currentLongitude);
+
+            if (Math.abs(crossProduct) <= 1e-10
+                && longitude >= Math.min(currentLongitude, previousLongitude) - 1e-10
+                && longitude <= Math.max(currentLongitude, previousLongitude) + 1e-10
+                && latitude >= Math.min(currentLatitude, previousLatitude) - 1e-10
+                && latitude <= Math.max(currentLatitude, previousLatitude) + 1e-10) {
+                return true;
+            }
+
+            if ((currentLatitude > latitude) !== (previousLatitude > latitude)
+                && longitude < (previousLongitude - currentLongitude) * (latitude - currentLatitude)
+                    / (previousLatitude - currentLatitude) + currentLongitude) {
+                inside = !inside;
+            }
+
+            previousIndex = currentIndex;
+        }
+
+        return inside;
+    };
+
+    const pointInGeometry = (geometry, latitude, longitude) => {
+        if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+            return false;
+        }
+
+        const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+
+        return polygons.some((polygon) => {
+            if (!pointInRing(longitude, latitude, polygon[0])) {
+                return false;
+            }
+
+            return !polygon.slice(1).some((hole) => pointInRing(longitude, latitude, hole));
+        });
+    };
+
+    const geometryBounds = (geometry) => {
+        const positions = [];
+        const collectPositions = (coordinates) => {
+            if (Array.isArray(coordinates) && typeof coordinates[0] === 'number') {
+                positions.push(coordinates);
+                return;
+            }
+
+            coordinates.forEach(collectPositions);
+        };
+
+        collectPositions(geometry.coordinates);
+
+        return positions.reduce((bounds, [longitude, latitude]) => [
+            Math.min(bounds[0], longitude),
+            Math.min(bounds[1], latitude),
+            Math.max(bounds[2], longitude),
+            Math.max(bounds[3], latitude),
+        ], [Infinity, Infinity, -Infinity, -Infinity]);
+    };
+
+    const loadBoundary = async (url) => {
+        const response = await fetch(url, {
+            headers: { Accept: 'application/geo+json, application/json' },
+        });
+
+        if (!response.ok) {
+            throw new Error('Regional boundary could not be loaded.');
+        }
+
+        const collection = await response.json();
+        const feature = collection.features?.find((item) => item.properties?.name === 'Oriental Mindoro');
+
+        if (!feature || !['Polygon', 'MultiPolygon'].includes(feature.geometry?.type)) {
+            throw new Error('Regional boundary data is invalid.');
+        }
+
+        return {
+            geometry: feature.geometry,
+            bounds: geometryBounds(feature.geometry),
+        };
+    };
+
+    window.MotoBookLocationBoundary = Object.freeze({
+        load: loadBoundary,
+        contains: pointInGeometry,
+    });
+
     document.querySelectorAll('[data-location-picker]').forEach((picker) => {
         const latitude = document.getElementById(picker.dataset.latitudeTarget);
         const longitude = document.getElementById(picker.dataset.longitudeTarget);
@@ -64,9 +158,36 @@
         const mapElement = picker.querySelector('[data-location-map]');
         let map = null;
         let marker = null;
+        let lastValidCoordinates = null;
+        let boundaryGeometry = null;
+        let boundaryBounds = null;
         let selectionVersion = 0;
         let searchVersion = 0;
         let reverseLookupTimer = null;
+        let boundaryLoadFailed = false;
+        const boundaryUrl = picker.dataset.boundaryUrl;
+        const boundaryControls = [button, addressSearchButton].filter(Boolean);
+        const boundaryReady = boundaryUrl
+            ? loadBoundary(boundaryUrl).then((boundary) => {
+                boundaryGeometry = boundary.geometry;
+                boundaryBounds = boundary.bounds;
+                boundaryControls.forEach((control) => {
+                    control.disabled = false;
+                });
+            }).catch(() => {
+                boundaryLoadFailed = true;
+                boundaryControls.forEach((control) => {
+                    control.disabled = true;
+                });
+                status.textContent = 'The Oriental Mindoro boundary could not be loaded. Refresh the page before selecting a location.';
+            })
+            : Promise.resolve();
+
+        if (boundaryUrl) {
+            boundaryControls.forEach((control) => {
+                control.disabled = true;
+            });
+        }
 
         const readCoordinates = () => {
             const lat = Number.parseFloat(latitude.value);
@@ -134,6 +255,16 @@
                 return;
             }
 
+            if (boundaryGeometry && !pointInGeometry(boundaryGeometry, latitudeValue, longitudeValue)) {
+                status.textContent = 'Choose a location inside Oriental Mindoro, Philippines.';
+                if (!options.fromInput) {
+                    latitude.value = lastValidCoordinates?.[0].toFixed(7) || '';
+                    longitude.value = lastValidCoordinates?.[1].toFixed(7) || '';
+                }
+                updateMarker(lastValidCoordinates);
+                return;
+            }
+
             const version = ++selectionVersion;
             if (!options.fromSearch) {
                 searchVersion++;
@@ -141,6 +272,7 @@
 
             latitude.value = latitudeValue.toFixed(7);
             longitude.value = longitudeValue.toFixed(7);
+            lastValidCoordinates = [latitudeValue, longitudeValue];
             updateMarker([latitudeValue, longitudeValue], options.center === true);
 
             if (typeof options.address === 'string' && options.address !== '' && address) {
@@ -178,8 +310,14 @@
                 const query = new URLSearchParams({
                     format: 'jsonv2',
                     q: queryText,
-                    limit: '1',
+                    limit: '10',
                 });
+
+                if (boundaryBounds) {
+                    query.set('countrycodes', 'ph');
+                    query.set('viewbox', `${boundaryBounds[0]},${boundaryBounds[3]},${boundaryBounds[2]},${boundaryBounds[1]}`);
+                    query.set('bounded', '1');
+                }
 
                 try {
                     const results = await geocode(`https://nominatim.openstreetmap.org/search?${query}`);
@@ -187,9 +325,14 @@
                         return;
                     }
 
-                    const result = Array.isArray(results) ? results[0] : null;
+                    const result = Array.isArray(results)
+                        ? results.find((candidate) => !boundaryGeometry
+                            || pointInGeometry(boundaryGeometry, Number(candidate.lat), Number(candidate.lon)))
+                        : null;
                     if (!result) {
-                        status.textContent = 'No matching address found. Try a nearby street or landmark.';
+                        status.textContent = boundaryGeometry
+                            ? 'No matching address found inside Oriental Mindoro. Try a local street or landmark.'
+                            : 'No matching address found. Try a nearby street or landmark.';
                         return;
                     }
 
@@ -220,15 +363,62 @@
         }
 
         if (mapElement && picker.hasAttribute('data-map-picker')) {
-            loadLeaflet().then(() => {
-                const initialCoordinates = readCoordinates();
+            boundaryReady.then(() => {
+                if (boundaryLoadFailed) {
+                    return null;
+                }
+
+                return loadLeaflet();
+            }).then((leaflet) => {
+                if (!leaflet) {
+                    return;
+                }
+
+                let initialCoordinates = readCoordinates();
+                if (boundaryGeometry && initialCoordinates
+                    && !pointInGeometry(boundaryGeometry, initialCoordinates[0], initialCoordinates[1])) {
+                    latitude.value = '';
+                    longitude.value = '';
+                    initialCoordinates = null;
+                    status.textContent = 'The saved location is outside Oriental Mindoro. Choose a new point inside the province.';
+                }
+                if (initialCoordinates) {
+                    lastValidCoordinates = initialCoordinates;
+                }
+
                 const center = initialCoordinates || orientalMindoroCenter;
-                map = window.L.map(mapElement, { scrollWheelZoom: false }).setView(center, initialCoordinates ? 16 : 10);
+                map = window.L.map(mapElement, {
+                    scrollWheelZoom: false,
+                    maxBoundsViscosity: boundaryBounds ? 1 : 0,
+                }).setView(center, initialCoordinates ? 16 : 10);
 
                 window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                     maxZoom: 19,
-                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
+                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+                        + (boundaryGeometry ? ' | Boundary: <a href="https://www.geoboundaries.org/">geoBoundaries</a> (CC BY 3.0 IGO)' : ''),
                 }).addTo(map);
+
+                if (boundaryBounds) {
+                    const bounds = window.L.latLngBounds(
+                        [boundaryBounds[1], boundaryBounds[0]],
+                        [boundaryBounds[3], boundaryBounds[2]],
+                    );
+                    map.setMaxBounds(bounds);
+                    window.L.geoJSON({
+                        type: 'Feature',
+                        properties: {},
+                        geometry: boundaryGeometry,
+                    }, {
+                        interactive: false,
+                        style: { color: '#087b94', weight: 2, fillOpacity: 0 },
+                    }).addTo(map);
+
+                    if (initialCoordinates) {
+                        map.setView(initialCoordinates, 16);
+                    } else {
+                        map.fitBounds(bounds, { padding: [16, 16] });
+                    }
+                }
 
                 if (initialCoordinates) {
                     updateMarker(initialCoordinates);
@@ -237,15 +427,13 @@
                 map.on('click', ({ latlng }) => setCoordinates(latlng.lat, latlng.lng));
                 window.setTimeout(() => map.invalidateSize(), 0);
             }).catch(() => {
-                status.textContent = address
-                    ? 'The map could not load. Search for the branch address or try again later.'
-                    : 'The map could not load. You can still enter coordinates or use your current location.';
+                status.textContent = 'The map could not load. Refresh the page and try again.';
             });
 
             [latitude, longitude].forEach((input) => input.addEventListener('change', () => {
                 const coordinates = readCoordinates();
                 if (coordinates) {
-                    updateMarker(coordinates, true);
+                    setCoordinates(coordinates[0], coordinates[1], { center: true, fromInput: true });
                 }
             }));
         }

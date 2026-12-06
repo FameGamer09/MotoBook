@@ -2,9 +2,11 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Services\OrientalMindoroBoundary;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class StorePartnershipRequest extends FormRequest
 {
@@ -38,6 +40,26 @@ class StorePartnershipRequest extends FormRequest
             'owner_name' => ['required', 'string', 'max:255'],
             'owner_email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
             'owner_password' => ['required', 'string', 'min:8', 'max:255'],
+        ];
+    }
+
+    /**
+     * Get the post-validation callbacks for the request.
+     *
+     * @return array<int, \Closure(Validator): void>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if ($validator->errors()->hasAny(['latitude', 'longitude'])) {
+                    return;
+                }
+
+                if (! (new OrientalMindoroBoundary)->contains((float) $this->input('latitude'), (float) $this->input('longitude'))) {
+                    $validator->errors()->add('latitude', OrientalMindoroBoundary::LOCATION_ERROR_MESSAGE);
+                }
+            },
         ];
     }
 }

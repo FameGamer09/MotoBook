@@ -5,13 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use App\Models\RiderLocationLog;
 use App\Services\ManagementOrderSync;
+use App\Services\OrientalMindoroBoundary;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class OrderTrackingController extends Controller
 {
-    public function updateLocation(Request $request, Order $order, ManagementOrderSync $managementOrders): JsonResponse
+    public function updateLocation(Request $request, Order $order, ManagementOrderSync $managementOrders, OrientalMindoroBoundary $boundary): JsonResponse
     {
         $rider = $order->rider;
 
@@ -30,6 +31,7 @@ class OrderTrackingController extends Controller
         if ($request->user()?->id !== $rider->user_id && ! $request->user()?->isAdmin()) {
             abort(403, 'You are not authorized to update location for this order.');
         }
+        $boundary->assertContains((float) $validated['rider_lat'], (float) $validated['rider_lng'], 'rider_lat');
 
         DB::transaction(function () use ($order, $rider, $validated): void {
             $order->update([
