@@ -53,6 +53,100 @@ test('management accounts can authenticate using the login screen', function () 
     $response->assertRedirect('/A-management/orders.php?tab=kanban');
 });
 
+test('legacy super admins authenticate into the Laravel admin dashboard', function () {
+    $admin = User::factory()->create([
+        'role' => 'super_admin',
+        'status' => 'active',
+    ]);
+    $authentication = [
+        'ok' => true,
+        'panel' => 'admin',
+        'role' => 'super_admin',
+        'url' => '/admin/dashboard',
+        'data' => ['id' => 17],
+    ];
+    $panelAuthentication = Mockery::mock(SharedPanelAuthentication::class);
+    $panelAuthentication->shouldReceive('authenticate')
+        ->once()
+        ->with('admin@example.com', 'admin-password')
+        ->andReturn($authentication);
+    $panelAuthentication->shouldReceive('provisionSuperAdminUser')
+        ->once()
+        ->with($authentication, 'admin-password')
+        ->andReturn($admin);
+    $panelAuthentication->shouldNotReceive('startPanelSession');
+    $this->app->instance(SharedPanelAuthentication::class, $panelAuthentication);
+
+    $response = $this->post('/login', [
+        'email' => 'admin@example.com',
+        'password' => 'admin-password',
+    ]);
+
+    $this->assertAuthenticatedAs($admin);
+    $response->assertRedirect(route('admin.dashboard'));
+});
+
+test('legacy riders authenticate into the Laravel rider dashboard', function () {
+    $rider = User::factory()->create([
+        'role' => 'rider',
+        'status' => 'active',
+    ]);
+    $authentication = [
+        'ok' => true,
+        'panel' => 'rider',
+        'role' => 'rider',
+        'url' => '/rider/dashboard',
+        'data' => ['id' => 42],
+    ];
+    $panelAuthentication = Mockery::mock(SharedPanelAuthentication::class);
+    $panelAuthentication->shouldReceive('authenticate')
+        ->once()
+        ->with('rider@example.com', 'rider-password')
+        ->andReturn($authentication);
+    $panelAuthentication->shouldReceive('provisionRiderUser')
+        ->once()
+        ->with($authentication, 'rider-password')
+        ->andReturn($rider);
+    $panelAuthentication->shouldNotReceive('startPanelSession');
+    $this->app->instance(SharedPanelAuthentication::class, $panelAuthentication);
+
+    $response = $this->post('/login', [
+        'email' => 'rider@example.com',
+        'password' => 'rider-password',
+    ]);
+
+    $this->assertAuthenticatedAs($rider);
+    $response->assertRedirect(route('rider.dashboard'));
+});
+
+test('legacy rider entry URL forwards to the Laravel dashboard', function () {
+    $this->get('/A-rider')->assertRedirect(route('rider.dashboard'));
+});
+
+test('legacy rider login reports account-link conflicts instead of opening the old dashboard', function () {
+    $authentication = [
+        'ok' => true,
+        'panel' => 'rider',
+        'role' => 'rider',
+        'url' => '/rider/dashboard',
+        'data' => ['id' => 42],
+    ];
+    $panelAuthentication = Mockery::mock(SharedPanelAuthentication::class);
+    $panelAuthentication->shouldReceive('authenticate')->once()->andReturn($authentication);
+    $panelAuthentication->shouldReceive('provisionRiderUser')->once()->andReturnNull();
+    $panelAuthentication->shouldNotReceive('startPanelSession');
+    $this->app->instance(SharedPanelAuthentication::class, $panelAuthentication);
+
+    $response = $this->from('/login')->post('/login', [
+        'email' => 'rider@example.com',
+        'password' => 'rider-password',
+    ]);
+
+    $this->assertGuest();
+    $response->assertRedirect('/login')
+        ->assertSessionHasErrors('email');
+});
+
 test('users can not authenticate with invalid password', function () {
     $user = User::factory()->create();
 

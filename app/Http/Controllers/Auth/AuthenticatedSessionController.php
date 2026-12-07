@@ -94,6 +94,42 @@ class AuthenticatedSessionController extends Controller
 
         if ($authentication !== null) {
             RateLimiter::clear($request->throttleKey());
+
+            $panel = $authentication['panel'] ?? null;
+            if (in_array($panel, ['admin', 'rider'], true)) {
+                $panelUser = $panel === 'rider'
+                    ? $panelAuthentication->provisionRiderUser(
+                        $authentication,
+                        $request->string('password')->toString(),
+                    )
+                    : $panelAuthentication->provisionSuperAdminUser(
+                        $authentication,
+                        $request->string('password')->toString(),
+                    );
+
+                if (! $panelUser) {
+                    Log::warning('A shared panel account could not be linked to its Laravel workspace.', [
+                        'panel' => $panel,
+                        'email' => $request->string('email')->toString(),
+                        'legacy_account_id' => $authentication['data']['id'] ?? null,
+                    ]);
+
+                    return back()->withInput($request->only('email'))->withErrors([
+                        'email' => 'Your account could not be linked to MotoBook. Please contact support.',
+                    ]);
+                }
+
+                Auth::login($panelUser);
+                $request->session()->regenerate();
+
+                $workspaceRoute = match ($panel) {
+                    'rider' => $panelUser->status === 'active' ? 'rider.dashboard' : 'rider.onboarding',
+                    default => 'admin.dashboard',
+                };
+
+                return redirect()->route($workspaceRoute);
+            }
+
             $request->session()->regenerate();
             $panelAuthentication->startPanelSession($authentication);
 

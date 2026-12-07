@@ -48,5 +48,5 @@ foreach ($sessionNames as $sessionName) {
     ]);
 }
 
-header('Location: '.$baseUrl.'/admin/login.php?from=signedout', true, 303);
+header('Location: '.$baseUrl.'/login?from=signedout', true, 303);
 exit;

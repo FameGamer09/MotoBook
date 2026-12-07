@@ -2,10 +2,9 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/includes/functions.php';
+require_once __DIR__.'/includes/functions.php';
 
-if (!empty($_SESSION['admin_id'])) {
-    redirect('/dashboard.php');
-}
+$destination = ! empty($_SESSION['admin_id']) ? '../admin/dashboard' : '../login';
 
-redirect('/login.php');
+header('Location: '.$destination, true, 302);
+exit;
