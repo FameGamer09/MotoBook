@@ -2,18 +2,24 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\SharedPanelAuthentication;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureRole
 {
+    public function __construct(private SharedPanelAuthentication $panelAuthentication) {}
+
     /**
      * Usage in routes: ->middleware('role:merchant')
      * or multiple allowed roles: ->middleware('role:merchant,admin')
      */
-    public function handle(Request $request, Closure $next, string ...$roles): Response
-    {
+    public function handle(
+        Request $request,
+        Closure $next,
+        string ...$roles,
+    ): Response {
         $user = $request->user();
 
         if (! $user) {
@@ -25,9 +31,16 @@ class EnsureRole
         }
 
         $isOnboardingRoute = $request->routeIs('merchant.onboarding*', 'rider.onboarding*');
+        $isMerchant = in_array($user->role, ['merchant', 'store_manager', 'store_owner'], true);
 
-        if ($user->role === 'merchant' && ! $user->store && ! $request->routeIs('merchant.onboarding*')) {
-            return redirect()->route('merchant.onboarding');
+        if ($isMerchant && ! $user->currentStore()) {
+            if ($user->role === 'merchant' && ! $request->routeIs('merchant.onboarding*')) {
+                return redirect()->route('merchant.onboarding');
+            }
+
+            if ($user->role !== 'merchant') {
+                abort(403, 'This account is not linked to a store.');
+            }
         }
 
         if ($user->role === 'rider' && ! $user->riderProfile && ! $request->routeIs('rider.onboarding*')) {
@@ -38,6 +51,20 @@ class EnsureRole
             auth()->logout();
 
             return redirect()->route('login')->withErrors('Your account is not active. Contact support.');
+        }
+
+        if ($isMerchant && $user->status === 'active') {
+            $managementStoreId = $user->currentStore()?->management_store_id;
+            if ($managementStoreId) {
+                $storeWorkspaceUrl = $this->panelAuthentication->startStoreWorkspaceSession(
+                    $user,
+                    (int) $managementStoreId,
+                );
+
+                if ($storeWorkspaceUrl !== null) {
+                    return redirect()->to($storeWorkspaceUrl);
+                }
+            }
         }
 
         return $next($request);

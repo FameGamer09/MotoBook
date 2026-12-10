@@ -11,7 +11,7 @@ class Store extends Model
 
     protected $fillable = [
         'user_id', 'name', 'slug', 'logo', 'banner', 'description', 'category', 'management_store_id',
-        'phone', 'address', 'latitude', 'longitude', 'is_open', 'is_verified', 'brand_color',
+        'phone', 'contact_email', 'tax_id', 'business_permit_path', 'address', 'latitude', 'longitude', 'is_open', 'is_verified', 'brand_color',
         'rating', 'opening_hours', 'commission_rate', 'settings',
     ];
 

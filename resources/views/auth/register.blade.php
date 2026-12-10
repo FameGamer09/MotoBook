@@ -1,4 +1,11 @@
 <x-guest-layout>
+    <a href="{{ route('login') }}" class="mb-4 inline-flex items-center gap-2 rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:ring-offset-2">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+            <path d="M19 12H5m7 7-7-7 7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" />
+        </svg>
+        {{ __('Back') }}
+    </a>
+
     <form method="POST" action="{{ route('register') }}">
         @csrf
 
@@ -18,17 +25,6 @@
             <x-input-label for="phone" :value="__('Phone Number')" />
             <x-text-input id="phone" class="block mt-1 w-full" type="tel" name="phone" :value="old('phone')" required autocomplete="tel" />
             <x-input-error :messages="$errors->get('phone')" class="mt-2" />
-        </div>
-
-        <div class="mt-4">
-            <x-input-label for="role" :value="__('Account Type')" />
-            <select id="role" name="role" class="block mt-1 w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm" required>
-                <option value="customer" @selected(old('role', 'customer') === 'customer')>Customer</option>
-                <option value="merchant" @selected(old('role') === 'merchant')>Merchant</option>
-                <option value="rider" @selected(old('role') === 'rider')>Rider</option>
-            </select>
-            <x-input-error :messages="$errors->get('role')" class="mt-2" />
-            <p class="mt-2 text-sm text-gray-600">Merchant and rider accounts require administrator activation before using their dashboards.</p>
         </div>
 
         <div class="mt-4">
@@ -74,5 +70,5 @@
             <span>Facebook</span>
         </a>
     </div>
-    <p class="mt-3 text-center text-sm text-gray-600">Social sign-up creates a customer account. Merchant and rider accounts must register with the form above.</p>
+    <p class="mt-3 text-center text-sm text-gray-600">Social sign-up creates a customer account.</p>
 </x-guest-layout>

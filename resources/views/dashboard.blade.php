@@ -279,15 +279,6 @@
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <a href="{{ route('pos.index') }}" class="btn-primary !justify-start !py-3 group" aria-label="Start a new sale">
-            <div class="w-8 h-8 rounded-md bg-white/15 grid place-items-center group-hover:bg-white/20 transition-colors">
-                <i data-lucide="scan-line" class="w-4 h-4"></i>
-            </div>
-            <div class="flex flex-col items-start leading-tight">
-                <span class="text-sm font-semibold">New Sale (POS)</span>
-                <span class="text-[11px] text-brand-200/80">Open register</span>
-            </div>
-        </a>
         <a href="{{ route('products.index') }}" class="btn-secondary !justify-start !py-3 group">
             <div class="w-8 h-8 rounded-md bg-surface-subtle text-brand-700 grid place-items-center group-hover:bg-brand-50 transition-colors">
                 <i data-lucide="package" class="w-4 h-4"></i>

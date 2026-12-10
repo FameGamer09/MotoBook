@@ -20,7 +20,7 @@ test('shared sign in authenticates an existing admin account', function () {
 
     expect($auth['ok'])->toBeTrue()
         ->and($auth['panel'])->toBe('admin')
-        ->and($auth['url'])->toBe('/motobook/admin/dashboard.php');
+        ->and($auth['url'])->toBe('/motobook/admin/dashboard');
 });
 
 test('admin panel sessions use writable project storage', function () {
@@ -143,7 +143,7 @@ test('shared sign in authenticates an existing rider account', function () {
 
     expect($auth['ok'])->toBeTrue()
         ->and($auth['panel'])->toBe('rider')
-        ->and($auth['url'])->toBe('/motobook/A-rider/');
+        ->and($auth['url'])->toBe('/motobook/rider/dashboard');
 });
 
 test('shared sign in rejects invalid passwords and inactive accounts', function () {

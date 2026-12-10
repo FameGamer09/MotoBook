@@ -9,6 +9,7 @@ use App\Models\Address;
 use App\Models\Order;
 use App\Services\CartService;
 use App\Services\OrderService;
+use App\Services\OrientalMindoroBoundary;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -43,7 +44,7 @@ class CheckoutController extends Controller
         ]);
     }
 
-    public function placeOrder(Request $request, OrderService $orderService)
+    public function placeOrder(Request $request, OrderService $orderService, OrientalMindoroBoundary $boundary)
     {
         $validated = $request->validate([
             'address_id' => ['required', 'exists:addresses,id'],
@@ -61,9 +62,10 @@ class CheckoutController extends Controller
             || $address->latitude > 90
             || $address->longitude < -180
             || $address->longitude > 180
+            || ! $boundary->contains((float) $address->latitude, (float) $address->longitude)
         ) {
             return redirect()->route('customer.addresses')
-                ->withErrors(['address_id' => 'Add a valid delivery location to this address before placing your order.']);
+                ->withErrors(['address_id' => 'Add an address with a delivery location inside Oriental Mindoro before placing your order.']);
         }
 
         $items = $this->cart->getItems();

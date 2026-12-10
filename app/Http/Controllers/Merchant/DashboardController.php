@@ -9,7 +9,7 @@ class DashboardController extends Controller
 {
     public function index(Request $request)
     {
-        $store = $request->user()->store;
+        $store = $request->user()->currentStore();
 
         if (! $store) {
             return redirect()->route('merchant.onboarding');

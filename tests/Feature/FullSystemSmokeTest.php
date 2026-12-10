@@ -1,11 +1,9 @@
 <?php
 
-use App\Models\Category;
 use App\Models\CustomDelivery;
 use App\Models\Delivery;
 use App\Models\MenuItem;
 use App\Models\Order;
-use App\Models\Product;
 use App\Models\Store;
 use App\Models\User;
 use App\Services\RiderAssignmentService;
@@ -34,7 +32,6 @@ test('all role dashboards and primary screens render', function () {
         [$cashier, 'products.index'],
         [$cashier, 'categories.index'],
         [$cashier, 'transactions.index'],
-        [$cashier, 'pos.index'],
         [$cashier, 'profile.edit'],
         [$merchant, 'merchant.dashboard'],
         [$merchant, 'merchant.menu.index'],
@@ -70,31 +67,11 @@ test('all role dashboards and primary screens render', function () {
     }
 });
 
-test('POS sale and cancellation restore inventory', function () {
-    $cashier = User::factory()->create(['role' => 'cashier', 'status' => 'active']);
-    $category = Category::create(['name' => 'Smoke Category', 'description' => 'Test']);
-    $product = Product::create([
-        'category_id' => $category->id,
-        'name' => 'Smoke Product',
-        'sku' => 'SMOKE-001',
-        'price' => 10,
-        'quantity' => 5,
-        'low_stock_threshold' => 1,
-        'is_active' => true,
-    ]);
+test('point of sale page is no longer part of MotoBook', function () {
+    $admin = User::factory()->create(['role' => 'admin', 'status' => 'active']);
 
-    $response = $this->actingAs($cashier)->postJson(route('pos.processSale'), [
-        'items' => [['product_id' => $product->id, 'quantity' => 2]],
-        'payment_method' => 'cash',
-    ]);
-
-    $response->assertOk()->assertJsonPath('success', true);
-    $this->assertDatabaseHas('products', ['id' => $product->id, 'quantity' => 3]);
-
-    $transactionId = $response->json('transaction.id');
-    $this->actingAs($cashier)->delete(route('transactions.destroy', $transactionId))->assertRedirect(route('transactions.index'));
-    $this->assertDatabaseHas('products', ['id' => $product->id, 'quantity' => 5]);
-    $this->assertDatabaseHas('transactions', ['id' => $transactionId, 'status' => 'cancelled']);
+    $this->actingAs($admin)->get('/pos')->assertNotFound();
+    $this->postJson('/pos/process-sale')->assertNotFound();
 });
 
 test('customer checkout sends the order to the rider queue without store acceptance', function () {
@@ -103,8 +80,8 @@ test('customer checkout sends the order to the rider queue without store accepta
         'user_id' => $merchant->id,
         'is_verified' => true,
         'is_open' => true,
-        'latitude' => 11.585,
-        'longitude' => 122.751,
+        'latitude' => 13.411,
+        'longitude' => 121.180,
     ]);
     $item = MenuItem::factory()->create(['store_id' => $store->id, 'price' => 125]);
     $customer = User::factory()->create(['role' => 'customer', 'status' => 'active']);
@@ -113,11 +90,13 @@ test('customer checkout sends the order to the rider queue without store accepta
         'vehicle_type' => 'motorcycle',
         'status' => 'online',
         'is_verified' => true,
-        'current_latitude' => 11.585,
-        'current_longitude' => 122.751,
+        'current_latitude' => 13.411,
+        'current_longitude' => 121.180,
+        'current_location_accuracy_m' => 10,
+        'current_location_updated_at' => now(),
     ]);
     $address = $customer->addresses()->create([
-        'label' => 'Home', 'address_line' => '2 Test St', 'latitude' => 11.585, 'longitude' => 122.751,
+        'label' => 'Home', 'address_line' => '2 Test St', 'latitude' => 13.411, 'longitude' => 121.180,
         'is_default' => true,
     ]);
     $customer->wallet()->create(['balance' => 1000]);
@@ -129,7 +108,7 @@ test('customer checkout sends the order to the rider queue without store accepta
     $this->post(route('customer.checkout.place'), [
         'address_id' => $address->id,
         'payment_method' => 'cod',
-    ])->assertRedirect();
+    ])->assertRedirect()->assertSessionHasNoErrors();
 
     $order = Order::query()->latest('id')->firstOrFail();
     $this->assertDatabaseHas('orders', ['id' => $order->id, 'customer_id' => $customer->id, 'status' => 'pending']);
@@ -667,9 +646,16 @@ test('rider can decline a custom delivery offer and update its live location', f
     $this->postJson(route('rider.custom-deliveries.location', $job), [
         'latitude' => 11.586,
         'longitude' => 122.752,
-    ])->assertOk()->assertJsonPath('latitude', '11.5860000');
+        'accuracy_m' => 10,
+    ])->assertInvalid(['latitude']);
 
-    $this->assertDatabaseHas('riders', ['id' => $rider->id, 'current_latitude' => 11.586, 'current_longitude' => 122.752]);
+    $this->postJson(route('rider.custom-deliveries.location', $job), [
+        'latitude' => 13.411,
+        'longitude' => 121.180,
+        'accuracy_m' => 10,
+    ])->assertOk()->assertJsonPath('latitude', '13.4110000');
+
+    $this->assertDatabaseHas('riders', ['id' => $rider->id, 'current_latitude' => 13.411, 'current_longitude' => 121.180]);
 });
 
 test('rider dashboard only shows that rider deliveries and counts earnings from today', function () {
@@ -762,12 +748,27 @@ test('rider live location is recorded only for the rider assigned delivery', fun
             'delivery_id' => $delivery->id,
             'latitude' => 11.585,
             'longitude' => 122.751,
+            'accuracy_m' => 10,
         ])
-        ->assertOk()
-        ->assertJsonPath('latitude', '11.5850000');
+        ->assertInvalid(['latitude']);
 
-    $this->assertDatabaseHas('riders', ['id' => $rider->id, 'current_latitude' => 11.585, 'current_longitude' => 122.751]);
+    $this->postJson(route('rider.location.update'), [
+        'delivery_id' => $delivery->id,
+        'latitude' => 13.411,
+        'longitude' => 121.180,
+        'accuracy_m' => 10,
+    ])
+        ->assertOk()
+        ->assertJsonPath('latitude', '13.4110000');
+
+    $this->assertDatabaseHas('riders', ['id' => $rider->id, 'current_latitude' => 13.411, 'current_longitude' => 121.180]);
     $this->assertDatabaseHas('rider_location_logs', ['rider_id' => $rider->id, 'order_id' => $order->id]);
+
+    $this->postJson(route('orders.location.update', $order), [
+        'rider_lat' => 11.585,
+        'rider_lng' => 122.751,
+        'accuracy' => 10,
+    ])->assertInvalid(['rider_lat']);
 });
 
 test('custom delivery request is assigned, tracked, completed, and reported in notifications', function () {
@@ -775,16 +776,20 @@ test('custom delivery request is assigned, tracked, completed, and reported in n
     $riderUser = User::factory()->create(['role' => 'rider', 'status' => 'active']);
     $rider = $riderUser->riderProfile()->create([
         'vehicle_type' => 'motorcycle', 'status' => 'online', 'is_verified' => true,
-        'current_latitude' => 11.585, 'current_longitude' => 122.751,
+        'current_latitude' => 13.411, 'current_longitude' => 121.180,
     ]);
 
     $this->actingAs($customer)->post(route('customer.custom-delivery.store'), [
         'pickup_address' => 'Pickup Road',
         'pickup_landmark' => 'Blue gate',
+        'pickup_latitude' => '13.4110',
+        'pickup_longitude' => '121.1800',
         'sender_name' => 'Sender',
         'sender_phone' => '09170000001',
         'dropoff_address' => 'Drop-off Street',
         'dropoff_landmark' => 'Market entrance',
+        'dropoff_latitude' => '13.4120',
+        'dropoff_longitude' => '121.1810',
         'recipient_name' => 'Recipient',
         'recipient_phone' => '09170000002',
         'package_category' => 'documents',

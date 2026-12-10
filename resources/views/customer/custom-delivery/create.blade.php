@@ -130,7 +130,7 @@
         </div>
     </form>
 </main>
-<dialog class="delivery-map-dialog" data-location-dialog aria-label="Select delivery location">
+<dialog class="delivery-map-dialog" data-location-dialog data-boundary-url="{{ asset('data/oriental-mindoro-boundary.geojson') }}" aria-label="Select delivery location">
     <header><button type="button" data-map-back aria-label="Back">‹</button><h2 data-map-heading>Select location</h2><span aria-hidden="true">ⓘ</span></header>
     <form class="delivery-map-search" data-map-search-form><input type="search" data-map-search placeholder="Search for a place or address" autocomplete="off"><button type="submit" aria-label="Search">⌕</button></form>
     <div class="delivery-map-hint">Tap the map or move it to set your <strong data-map-kind>location</strong></div>
@@ -164,5 +164,6 @@ document.querySelectorAll('[data-geolocate]').forEach(button => button.addEventL
     }, { enableHighAccuracy: true, timeout: 12000 });
 }));
 </script>
+@include('components.location-picker-script')
 </body>
 </html>

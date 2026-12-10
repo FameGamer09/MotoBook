@@ -13,7 +13,7 @@ class MenuController extends Controller
 {
     public function index(Request $request)
     {
-        $store = $request->user()->store;
+        $store = $request->user()->currentStore();
 
         if (! $store) {
             return redirect()->route('merchant.onboarding');
@@ -29,7 +29,7 @@ class MenuController extends Controller
 
     public function edit(Request $request, MenuItem $menuItem)
     {
-        $store = $request->user()->store;
+        $store = $request->user()->currentStore();
 
         if (! $store) {
             return redirect()->route('merchant.onboarding');
@@ -46,7 +46,7 @@ class MenuController extends Controller
     public function options(Request $request, MenuItem $menuItem)
     {
         return view('merchant.menu.options', [
-            'store' => $request->user()->store,
+            'store' => $request->user()->currentStore(),
             'item' => $menuItem->load('optionGroups.options'),
         ]);
     }
@@ -96,14 +96,14 @@ class MenuController extends Controller
     public function storeCategory(Request $request)
     {
         $validated = $request->validate(['name' => ['required', 'string', 'max:100']]);
-        $request->user()->store->menuCategories()->create($validated);
+        $request->user()->currentStore()->menuCategories()->create($validated);
 
         return back()->with('status', 'Category added.');
     }
 
     public function destroyCategory(Request $request, MenuCategory $category)
     {
-        abort_unless($request->user()->store?->menuCategories()->whereKey($category->id)->exists(), 404);
+        abort_unless($request->user()->currentStore()?->menuCategories()->whereKey($category->id)->exists(), 404);
 
         $category->delete();
 
@@ -112,7 +112,7 @@ class MenuController extends Controller
 
     public function storeItem(Request $request)
     {
-        $store = $request->user()->store;
+        $store = $request->user()->currentStore();
         $validated = $this->validateItem($request);
         $validated['menu_category_id'] = $this->categoryId($store, $validated['menu_category_id'] ?? null);
         $validated['is_available'] = $request->boolean('is_available');
@@ -128,7 +128,7 @@ class MenuController extends Controller
 
     public function updateItem(Request $request, MenuItem $menuItem)
     {
-        $store = $request->user()->store;
+        $store = $request->user()->currentStore();
         $validated = $this->validateItem($request);
         $validated['menu_category_id'] = $this->categoryId($store, $validated['menu_category_id'] ?? null);
         $validated['is_available'] = $request->boolean('is_available');
@@ -174,6 +174,6 @@ class MenuController extends Controller
 
     private function assertGroupBelongsToMerchant(Request $request, MenuItemOptionGroup $group): void
     {
-        abort_unless($request->user()->store->menuItems()->whereKey($group->menu_item_id)->exists(), 404);
+        abort_unless($request->user()->currentStore()?->menuItems()->whereKey($group->menu_item_id)->exists(), 404);
     }
 }

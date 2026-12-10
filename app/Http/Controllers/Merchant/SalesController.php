@@ -10,7 +10,7 @@ class SalesController extends Controller
 {
     public function index(Request $request)
     {
-        $store = $request->user()->store;
+        $store = $request->user()->currentStore();
         $days = (int) $request->input('days', 7);
         $days = in_array($days, [7, 30, 90], true) ? $days : 7;
         $from = now()->subDays($days - 1)->startOfDay();

@@ -13,8 +13,10 @@ trait BelongsToStore
 
         static::creating(function ($model) {
             $user = auth()->user();
-            if ($user && $user->role === 'merchant' && $user->store && empty($model->store_id)) {
-                $model->store_id = $user->store->id;
+            $store = $user?->currentStore();
+
+            if ($store && empty($model->store_id)) {
+                $model->store_id = $store->id;
             }
         });
     }

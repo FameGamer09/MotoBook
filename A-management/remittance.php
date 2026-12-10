@@ -44,7 +44,7 @@ include __DIR__.'/includes/header.php';
 
 <div class="card">
     <div class="card-header">
-        <h2>Rider Remittance POS Counter</h2>
+        <h2>Rider Remittance Counter</h2>
         <div>
             <label class="text-muted" style="font-size:.8rem;margin-right:.5rem">Change date:</label>
             <input type="date" class="form-control" style="width:auto;display:inline" value="<?= e($date) ?>" onchange="location.href='?date='+this.value">

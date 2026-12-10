@@ -18,6 +18,16 @@ if (dialog) {
     let selectedKind = 'pickup';
     let selectedPoint = null;
     let lookupTimer;
+    let regionBoundary = null;
+    const regionBoundaryPromise = window.MotoBookLocationBoundary.load(dialog.dataset.boundaryUrl)
+        .then((boundary) => {
+            regionBoundary = boundary;
+            return boundary;
+        })
+        .catch(() => {
+            addressElement.textContent = 'The Oriental Mindoro boundary could not be loaded. Refresh the page before selecting a location.';
+            return null;
+        });
 
     const loadLeaflet = () => new Promise((resolve, reject) => {
         if (window.L) {
@@ -48,6 +58,11 @@ if (dialog) {
     };
 
     const updatePoint = (point, shouldLookup = true) => {
+        if (!regionBoundary || !window.MotoBookLocationBoundary.contains(regionBoundary.geometry, point.lat, point.lng)) {
+            addressElement.textContent = 'Choose a location inside Oriental Mindoro, Philippines.';
+            return;
+        }
+
         selectedPoint = point;
         const latLng = [point.lat, point.lng];
         if (!marker) {
@@ -64,32 +79,72 @@ if (dialog) {
         }
     };
 
-    const setMapView = async (latitude, longitude, zoom = 16) => {
+    const setMapView = async (latitude, longitude, zoom = 16, fitRegion = false) => {
+        const boundary = await regionBoundaryPromise;
+        if (!boundary) {
+            throw new Error('Regional boundary could not be loaded.');
+        }
+
         await loadLeaflet();
+        const mapBounds = window.L.latLngBounds(
+            [boundary.bounds[1], boundary.bounds[0]],
+            [boundary.bounds[3], boundary.bounds[2]],
+        );
         if (!map) {
-            map = window.L.map(mapElement, { zoomControl: false }).setView([latitude, longitude], zoom);
+            map = window.L.map(mapElement, {
+                zoomControl: false,
+                maxBounds: mapBounds,
+                maxBoundsViscosity: 1,
+            });
             window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 maxZoom: 19,
-                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+                    + ' | Boundary: <a href="https://www.geoboundaries.org/">geoBoundaries</a> (CC BY 3.0 IGO)',
+            }).addTo(map);
+            window.L.geoJSON({
+                type: 'Feature',
+                properties: {},
+                geometry: boundary.geometry,
+            }, {
+                interactive: false,
+                style: { color: '#087b94', weight: 2, fillOpacity: 0 },
             }).addTo(map);
             window.L.control.zoom({ position: 'bottomright' }).addTo(map);
             map.on('click', (event) => updatePoint(event.latlng));
         }
 
-        map.setView([latitude, longitude], zoom);
+        if (fitRegion) {
+            map.fitBounds(mapBounds, { padding: [16, 16] });
+        } else {
+            map.setView([latitude, longitude], zoom);
+        }
         window.setTimeout(() => map.invalidateSize(), 80);
     };
 
     document.querySelectorAll('[data-location-open]').forEach((button) => button.addEventListener('click', async () => {
         selectedKind = button.dataset.locationOpen;
+        const boundary = await regionBoundaryPromise;
+        if (!boundary) {
+            return;
+        }
+
         const address = document.getElementById(`${selectedKind}_address`).value;
         const latitude = Number(document.getElementById(`${selectedKind}_latitude`).value);
         const longitude = Number(document.getElementById(`${selectedKind}_longitude`).value);
-        const hasCoordinates = Number.isFinite(latitude) && Number.isFinite(longitude) && latitude !== 0 && longitude !== 0;
-        const start = hasCoordinates ? { lat: latitude, lng: longitude, label: address } : { lat: 11.5853, lng: 122.7511 };
+        const hasCoordinates = Number.isFinite(latitude) && Number.isFinite(longitude)
+            && window.MotoBookLocationBoundary.contains(boundary.geometry, latitude, longitude);
+        const start = hasCoordinates
+            ? { lat: latitude, lng: longitude, label: address }
+            : { lat: 13.1, lng: 121.2 };
         selectedPoint = null;
+        if (!hasCoordinates) {
+            document.getElementById(`${selectedKind}_latitude`).value = '';
+            document.getElementById(`${selectedKind}_longitude`).value = '';
+        }
         if (marker && !hasCoordinates) {
-            map.removeLayer(marker);
+            if (map) {
+                map.removeLayer(marker);
+            }
             marker = null;
         }
 
@@ -102,7 +157,7 @@ if (dialog) {
         addressElement.textContent = address || 'Move the map to choose a location';
         dialog.showModal();
         try {
-            await setMapView(start.lat, start.lng, hasCoordinates ? 17 : 14);
+            await setMapView(start.lat, start.lng, hasCoordinates ? 17 : 10, !hasCoordinates);
             if (hasCoordinates) updatePoint(start, false);
         } catch {
             addressElement.textContent = 'Map could not load. Check your internet connection.';
@@ -119,8 +174,18 @@ if (dialog) {
 
     dialog.querySelector('[data-map-current]').addEventListener('click', () => {
         if (!navigator.geolocation) return;
-        navigator.geolocation.getCurrentPosition((position) => {
+        navigator.geolocation.getCurrentPosition(async (position) => {
             const point = { lat: position.coords.latitude, lng: position.coords.longitude };
+            const boundary = await regionBoundaryPromise;
+            if (!boundary) {
+                return;
+            }
+
+            if (!window.MotoBookLocationBoundary.contains(boundary.geometry, point.lat, point.lng)) {
+                addressElement.textContent = 'Your current location is outside Oriental Mindoro.';
+                return;
+            }
+
             map.setView([point.lat, point.lng], 17);
             updatePoint(point);
         }, () => {
@@ -132,11 +197,33 @@ if (dialog) {
         event.preventDefault();
         if (searchInput.value.trim().length < 3) return;
         try {
-            const query = new URLSearchParams({ format: 'jsonv2', limit: 1, q: `${searchInput.value}, Philippines` });
+            const boundary = await regionBoundaryPromise;
+            if (!boundary) {
+                return;
+            }
+
+            const query = new URLSearchParams({
+                format: 'jsonv2',
+                limit: 10,
+                q: `${searchInput.value}, Philippines`,
+                countrycodes: 'ph',
+                viewbox: `${boundary.bounds[0]},${boundary.bounds[3]},${boundary.bounds[2]},${boundary.bounds[1]}`,
+                bounded: '1',
+            });
             const response = await fetch(`https://nominatim.openstreetmap.org/search?${query}`);
-            const [result] = await response.json();
+            if (!response.ok) {
+                throw new Error('Address search failed.');
+            }
+            const results = await response.json();
+            const result = Array.isArray(results)
+                ? results.find((candidate) => window.MotoBookLocationBoundary.contains(
+                    boundary.geometry,
+                    Number(candidate.lat),
+                    Number(candidate.lon),
+                ))
+                : null;
             if (!result) {
-                addressElement.textContent = 'No matching place found. Try a nearby street or landmark.';
+                addressElement.textContent = 'No matching place found inside Oriental Mindoro. Try a local street or landmark.';
                 return;
             }
             const point = { lat: Number(result.lat), lng: Number(result.lon), label: result.display_name };
@@ -148,8 +235,9 @@ if (dialog) {
     });
 
     dialog.querySelector('[data-map-confirm]').addEventListener('click', () => {
-        if (!selectedPoint) {
-            addressElement.textContent = 'Tap the map to choose a location first.';
+        if (!selectedPoint || !regionBoundary
+            || !window.MotoBookLocationBoundary.contains(regionBoundary.geometry, selectedPoint.lat, selectedPoint.lng)) {
+            addressElement.textContent = 'Choose a location inside Oriental Mindoro before confirming.';
             return;
         }
         const prefix = selectedKind;

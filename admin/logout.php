@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__.'/config/session.php';
+
 $scriptName = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '/admin/logout.php');
 $adminPosition = strrpos($scriptName, '/admin/');
 $baseUrl = $adminPosition === false ? '' : rtrim(substr($scriptName, 0, $adminPosition), '/');
@@ -11,7 +13,7 @@ $sessionNames = [
     'motobook_admin_session',
     'motobook_ops_session',
     'motobook_rider_session',
-    'laravel_session',
+    motobookLaravelSessionCookieName(),
 ];
 $isSecure = (! empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
     || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
@@ -23,6 +25,7 @@ foreach ($sessionNames as $sessionName) {
 
     session_id('');
     session_name($sessionName);
+    session_save_path(motobookAdminSessionSavePath());
     session_set_cookie_params([
         'lifetime' => 0,
         'path' => '/',
@@ -45,5 +48,5 @@ foreach ($sessionNames as $sessionName) {
     ]);
 }
 
-header('Location: '.$baseUrl.'/admin/login.php?from=signedout', true, 303);
+header('Location: '.$baseUrl.'/login?from=signedout', true, 303);
 exit;

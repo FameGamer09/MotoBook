@@ -10,6 +10,7 @@ use App\Models\RiderDeliveryOffer;
 use App\Models\RiderLocationLog;
 use App\Models\RiderOnlineSession;
 use App\Models\Store;
+use App\Services\OrientalMindoroBoundary;
 use App\Services\RiderAssignmentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -177,7 +178,7 @@ class DashboardController extends Controller
         return $this->transition($delivery, fn () => $service->completeDelivery($delivery, null, (float) ($validated['tip'] ?? 0)));
     }
 
-    public function updateLocation(Request $request): JsonResponse
+    public function updateLocation(Request $request, OrientalMindoroBoundary $boundary): JsonResponse
     {
         $validated = $request->validate([
             'latitude' => ['required', 'numeric', 'between:-90,90'],
@@ -187,6 +188,7 @@ class DashboardController extends Controller
         ]);
         $rider = $request->user()->riderProfile;
         abort_unless($rider, 404);
+        $boundary->assertContains((float) $validated['latitude'], (float) $validated['longitude']);
         $delivery = null;
 
         if (! empty($validated['delivery_id'])) {

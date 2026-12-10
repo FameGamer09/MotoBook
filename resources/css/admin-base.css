@@ -3,12 +3,12 @@
     --color-canvas-rgb: 246 248 251;
     --color-surface: #FFFFFF;
     --color-surface-rgb: 255 255 255;
-    --color-rail: #101826;
-    --color-rail-rgb: 16 24 38;
-    --color-rail-hover: #1B2537;
-    --color-rail-hover-rgb: 27 37 55;
-    --color-rail-text: #9AA5B8;
-    --color-rail-text-rgb: 154 165 184;
+    --color-rail: #082f49;
+    --color-rail-rgb: 8 47 73;
+    --color-rail-hover: #0c5067;
+    --color-rail-hover-rgb: 12 80 103;
+    --color-rail-text: #c1d2df;
+    --color-rail-text-rgb: 193 210 223;
     --color-text: #101826;
     --color-text-rgb: 16 24 38;
     --color-text-dim: #6B7686;
@@ -40,45 +40,61 @@
         @apply flex min-h-screen bg-canvas text-text font-sans;
     }
     .admin-rail {
-        @apply w-56 shrink-0 bg-rail px-3.5 py-5 flex flex-col;
+        @apply w-72 shrink-0 bg-rail px-3 py-4 flex flex-col;
     }
     .admin-rail-brand {
-        @apply flex items-center gap-2.5 text-white font-display text-[15px] font-medium mb-6 px-2.5;
+        @apply flex items-center gap-3 text-white font-display text-base font-semibold no-underline mb-5 px-2.5 min-h-[68px] border-b border-white/10;
     }
-    .admin-rail-brand img { @apply h-11 w-11 rounded-md object-cover; }
+    .admin-rail-brand img { @apply h-10 w-10 rounded-md object-cover; }
+    .admin-rail-brand span { @apply flex flex-col gap-0.5; }
+    .admin-rail-brand small { @apply font-sans text-xs font-normal text-slate-300; }
     .admin-rail-nav {
         @apply flex flex-col gap-0.5;
     }
     .admin-rail-link {
-        @apply flex items-center gap-2.5 px-2.5 py-2.5 rounded-lg text-rail-text text-[13px] no-underline transition-colors;
+        @apply flex items-center gap-3 px-3 py-2.5 rounded-lg text-rail-text text-sm no-underline transition-colors;
     }
     .admin-rail-link:hover { @apply bg-rail-hover text-white; }
     .admin-rail-link.active { @apply bg-rail-hover text-white; }
     .admin-rail-footer {
-        @apply mt-auto pt-4 border-t border-white/10;
+        @apply mt-auto pt-4 border-t border-white/10 text-xs text-slate-400;
     }
+    .admin-rail-footer span { @apply text-cyan-300; }
+    .admin-nav-label { @apply px-3 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wider text-cyan-400; }
 
     .admin-main {
-        @apply flex-1 min-w-0;
+        @apply flex-1 min-w-0 min-h-screen flex flex-col;
     }
     .admin-topbar {
-        @apply flex items-center justify-between px-7 py-4 border-b border-border bg-surface;
+        @apply flex items-center justify-between px-7 py-3 border-b border-border bg-surface min-h-[70px] sticky top-0 z-20;
     }
     .admin-page-title {
-        @apply font-display text-xl font-medium;
+        @apply font-display text-lg font-semibold leading-tight;
     }
+    .admin-page-subtitle { @apply mt-1 text-xs text-text-dim; }
+    .admin-topbar-user { @apply flex items-center gap-3 text-right; }
+    .admin-topbar-user > div:first-child { @apply flex flex-col text-[13px]; }
+    .admin-topbar-user small { @apply text-xs text-text-dim; }
+    .admin-avatar { @apply grid h-9 w-9 place-items-center rounded-full bg-accent text-white font-semibold shadow-sm; }
+    .admin-signout { @apply rounded-md border border-border bg-white px-3 py-2 text-xs font-medium text-text hover:bg-slate-50; }
     .admin-content {
-        @apply px-7 py-6;
+        @apply flex-1 px-7 py-6 bg-canvas;
     }
+    .admin-footer { @apply border-t border-border bg-white py-2 text-center text-xs text-text-dim; }
 
     /* mobile: rail collapses to a top bar, nav becomes a horizontal scroll strip */
     @media (max-width: 768px) {
         .admin-shell { @apply flex-col; }
-        .admin-rail { @apply w-full flex-row items-center gap-1 py-2.5 overflow-x-auto; }
+        .admin-rail { @apply w-full flex-row items-center gap-1 py-2 overflow-x-auto; }
         .admin-rail-brand { @apply hidden; }
         .admin-rail-nav { @apply flex-row; }
         .admin-rail-link { @apply whitespace-nowrap; }
         .admin-rail-footer { @apply hidden; }
+        .admin-nav-label { @apply hidden; }
+        .admin-main { @apply min-h-0; }
+        .admin-content { @apply px-4 py-4; }
+        .admin-topbar { @apply px-4; }
+        .admin-topbar-user > div:first-child, .admin-avatar, .admin-signout { @apply hidden; }
     }
 
     /* ---- readout stats ---- */
@@ -151,4 +167,62 @@
     .empty-state {
         @apply text-center text-text-dim text-sm py-16;
     }
+
+    .admin-stat-card { @apply min-w-0 rounded-xl border border-border border-l-[3px] border-l-accent bg-white px-5 py-4 shadow-sm; }
+    .admin-stat-card p { @apply text-xs font-semibold uppercase tracking-wide text-text-dim; }
+    .admin-stat-card strong { @apply mt-2 block text-2xl font-semibold leading-none text-slate-950; }
+    .admin-stat-card small { @apply mt-2 block text-xs text-text-dim; }
+    .admin-panel { @apply overflow-hidden rounded-xl border border-border bg-white shadow-sm; }
+    .admin-panel-heading { @apply flex flex-wrap items-center justify-between gap-3 border-b border-border bg-slate-50 px-5 py-4; }
+    .admin-panel-heading h2 { @apply text-sm font-semibold text-slate-950; }
+    .admin-panel-heading p { @apply mt-1 text-xs text-text-dim; }
+    .admin-panel-body { @apply p-5; }
+    .admin-pill { @apply rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1 text-xs font-medium text-cyan-800; }
+    .admin-rating-summary { @apply rounded-lg border border-border bg-slate-50 px-4 py-5 text-center; }
+    .admin-rating-summary > strong { @apply block text-4xl font-semibold text-slate-950; }
+    .admin-rating-summary > strong span { @apply text-2xl text-text-dim; }
+    .admin-rating-summary p { @apply mt-2 text-sm text-text-dim; }
+    .admin-stars { @apply mt-1 text-xl tracking-tight text-amber-500; }
+    .admin-subheading { @apply mb-3 text-sm font-semibold text-cyan-800; }
+    .admin-review-item { @apply py-4; }
+    .admin-review-item:first-child { @apply pt-0; }
+    .admin-review-item:last-child { @apply pb-0; }
+    .admin-review-item > small { @apply mt-2 block text-xs text-text-dim; }
+    .admin-empty { @apply py-10 text-center text-sm text-text-dim; }
+    .admin-bars { @apply mt-3 grid min-h-52 grid-cols-7 items-end gap-3 border-b border-l border-border px-3 pb-2 pt-4; }
+    .admin-bar-column { @apply flex h-full flex-col items-center justify-end gap-1; }
+    .admin-bar-track { @apply flex h-36 w-full items-end justify-center rounded-t bg-slate-50; }
+    .admin-bar-track span { @apply block w-5/12 rounded-t bg-cyan-400; }
+    .admin-bar-column small { @apply text-[10px] text-text-dim; }
+    .admin-bar-column b { @apply text-[10px] font-medium text-text-dim; }
+    .admin-hour-list > div { @apply flex items-center gap-3 py-2 text-xs; }
+    .admin-hour-list > div > span { @apply w-12 text-text-dim; }
+    .admin-hour-list > div > b { @apply w-6 text-right font-medium text-text-dim; }
+    .admin-hour-track { @apply h-3 flex-1 overflow-hidden rounded-full bg-slate-100; }
+    .admin-hour-track i { @apply block h-full rounded-full bg-cyan-400; }
+    .admin-status-dot { @apply mr-2 inline-block h-2 w-2 rounded-full bg-amber-400; }
+    .admin-status-dot.done { @apply bg-emerald-500; }
+    .admin-order-toolbar { @apply flex flex-wrap items-center justify-between gap-3 p-4; }
+    .admin-order-tabs { @apply flex flex-wrap items-center gap-x-3 gap-y-1; }
+    .admin-order-tabs a { @apply whitespace-nowrap text-xs text-cyan-700 no-underline; }
+    .admin-order-tabs a.active { @apply font-semibold text-cyan-950 underline underline-offset-4; }
+    .admin-order-tabs a span { @apply text-text-dim; }
+    .admin-proof-link { @apply inline-flex rounded-md bg-cyan-600 px-3 py-1.5 text-xs font-semibold text-white no-underline hover:bg-cyan-700; }
+    .admin-proof-link.danger { @apply bg-rose-600 hover:bg-rose-700; }
+    .admin-pagination { @apply border-t border-border px-5 py-4; }
+    .admin-state-pill { @apply inline-flex rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 text-xs text-slate-700; }
+    .admin-state-pill.ok { @apply border-emerald-200 bg-emerald-50 text-emerald-700; }
+    .admin-field { @apply grid content-start gap-1.5 text-xs font-medium text-slate-800; }
+    .admin-field small, .admin-setting-field > small { @apply text-xs font-normal text-rose-600; }
+    .admin-setting-field { @apply grid content-start gap-2 text-sm font-semibold text-slate-900; }
+    .admin-setting-field > span { @apply min-h-8 text-xs font-normal text-text-dim; }
+    .admin-setting-field > div { @apply flex items-center gap-2; }
+    .admin-setting-field input { @apply min-w-0; }
+    .admin-setting-field b { @apply text-xs font-medium text-text-dim; }
+    .admin-info-notice { @apply mb-5 rounded-lg border border-cyan-200 bg-cyan-50 px-4 py-3 text-sm text-cyan-900; }
+    .admin-settings-actions { @apply mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4; }
+    .admin-settings-actions p { @apply text-xs text-text-dim; }
+    .admin-api-box { @apply grid gap-2 rounded-lg border border-border bg-slate-50 p-4; }
+    .admin-api-box span { @apply text-xs text-text-dim; }
+    .admin-api-box code { @apply break-all text-xs text-slate-900; }
 }

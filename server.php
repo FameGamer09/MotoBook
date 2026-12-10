@@ -64,19 +64,8 @@ if (str_starts_with($uri, '/A-rider/public/build/')) {
 }
 
 if ($uri === '/A-rider' || str_starts_with($uri, '/A-rider/')) {
-    $riderEntryPath = $riderRoot !== false ? realpath($riderRoot.DIRECTORY_SEPARATOR.'index.php') : false;
-
-    if ($riderEntryPath === false || ! is_file($riderEntryPath)) {
-        http_response_code(404);
-
-        return true;
-    }
-
-    $_SERVER['SCRIPT_NAME'] = '/A-rider/index.php';
-    $_SERVER['PHP_SELF'] = '/A-rider/index.php';
-    $_SERVER['SCRIPT_FILENAME'] = $riderEntryPath;
-
-    require $riderEntryPath;
+    $riderPrefix = substr($uri, 0, strpos($uri, '/A-rider'));
+    header('Location: '.rtrim($riderPrefix, '/').'/rider/dashboard', true, 302);
 
     return true;
 }
@@ -87,6 +76,7 @@ $legacyScripts = [
     '/A-management/index.php',
     '/A-management/dashboard.php',
     '/A-management/helpdesk.php',
+    '/A-management/logout.php',
     '/A-management/menu.php',
     '/A-management/orders.php',
     '/A-management/promos.php',
@@ -94,6 +84,7 @@ $legacyScripts = [
     '/A-management/riders.php',
     '/A-management/settings.php',
     '/A-management/stores.php',
+    '/A-management/store-profile.php',
     '/A-management/tickets.php',
     '/A-management/banners.php',
     '/admin/' => '/admin/index.php',

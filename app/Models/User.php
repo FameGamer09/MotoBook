@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
@@ -15,12 +16,31 @@ class User extends Authenticatable
 {
     use HasFactory, Notifiable;
 
+    public const STAFF_ROLES = [
+        'cashier' => 'Operations staff',
+        'ops_manager' => 'Order Approver',
+        'support' => 'Support Representative',
+        'store_manager' => 'Store Manager',
+    ];
+
+    public const ASSIGNABLE_STAFF_ROLES = [
+        'cashier' => 'Operations staff',
+        'ops_manager' => 'Order Approver',
+        'support' => 'Support Representative',
+        'store_manager' => 'Store Manager',
+    ];
+
     protected $fillable = [
         'name',
         'email',
         'phone',
         'password',
         'role',
+        'legacy_role',
+        'legacy_account_source',
+        'legacy_account_id',
+        'management_store_id',
+        'assigned_store_id',
         'avatar',
         'status',
         'customer_settings',
@@ -44,6 +64,30 @@ class User extends Authenticatable
     public function store(): HasOne
     {
         return $this->hasOne(Store::class);
+    }
+
+    public function currentStore(): ?Store
+    {
+        if (in_array($this->role, ['merchant', 'store_owner'], true)) {
+            return $this->store;
+        }
+
+        if ($this->role === 'store_manager' && $this->assigned_store_id) {
+            return $this->assignedStore;
+        }
+
+        if ($this->role === 'store_manager' && $this->management_store_id) {
+            return Store::withoutGlobalScopes()
+                ->where('management_store_id', $this->management_store_id)
+                ->first();
+        }
+
+        return null;
+    }
+
+    public function assignedStore(): BelongsTo
+    {
+        return $this->belongsTo(Store::class, 'assigned_store_id');
     }
 
     public function riderProfile(): HasOne
@@ -98,7 +142,7 @@ class User extends Authenticatable
 
     public function isAdmin(): bool
     {
-        return $this->role === 'admin';
+        return in_array($this->role, ['admin', 'super_admin'], true);
     }
 
     public function isRider(): bool
@@ -108,7 +152,7 @@ class User extends Authenticatable
 
     public function isMerchant(): bool
     {
-        return $this->role === 'merchant';
+        return in_array($this->role, ['merchant', 'store_manager', 'store_owner'], true);
     }
 
     public function isCustomer(): bool

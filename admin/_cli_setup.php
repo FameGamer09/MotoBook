@@ -2,6 +2,11 @@
 
 declare(strict_types=1);
 
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
 require_once __DIR__ . '/config/database.php';
 
 try {
@@ -66,6 +71,8 @@ try {
     echo '  [Jollibee Manager]  jollibee.manager@motobook.com (Store: menu, helpdesk, promos, pause)' . PHP_EOL;
     echo '  [McDonalds Mgr]     mcdo.manager@motobook.com     (Store: menu, helpdesk, promos, pause)' . PHP_EOL;
     echo '  [Jollibee Owner]    owner.jollibee@email.com      (Store panel via owner login)' . PHP_EOL;
+    echo PHP_EOL . 'RIDER PANEL (Laravel) -> http://localhost/IM-101/motobook/login' . PHP_EOL;
+    echo '  [Test Rider]        rider@example.com             (Password: password; run php artisan db:seed first)' . PHP_EOL;
     echo PHP_EOL . 'API HEALTHCHECK  ->  http://localhost/IM-101/motobook/admin/api/v1/index.php?route=health' . PHP_EOL;
     echo PHP_EOL . 'Setup complete! Both panels are connected via the API v1 layer.' . PHP_EOL;
     echo 'One shared sign-out clears admin, management, and rider sessions.' . PHP_EOL;

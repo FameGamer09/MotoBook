@@ -148,10 +148,41 @@ CREATE TABLE IF NOT EXISTS store_menu_items (
     item_name VARCHAR(150) NOT NULL,
     category VARCHAR(80) DEFAULT 'Main',
     price DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+    description TEXT NULL,
+    groups_json LONGTEXT NULL,
+    image_path VARCHAR(255) NULL,
     is_available TINYINT(1) DEFAULT 1,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (store_id) REFERENCES partnership_stores(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS store_menu_item_option_groups (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    item_id INT UNSIGNED NOT NULL,
+    group_name VARCHAR(120) NOT NULL,
+    selection_type ENUM('single', 'multiple') NOT NULL DEFAULT 'single',
+    min_select INT UNSIGNED NOT NULL DEFAULT 0,
+    max_select INT UNSIGNED NULL,
+    is_required TINYINT(1) NOT NULL DEFAULT 0,
+    sort_order INT UNSIGNED NOT NULL DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_store_menu_option_groups_item (item_id),
+    FOREIGN KEY (item_id) REFERENCES store_menu_items(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS store_menu_item_options (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    group_id INT UNSIGNED NOT NULL,
+    option_name VARCHAR(150) NOT NULL,
+    price_delta DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+    is_available TINYINT(1) NOT NULL DEFAULT 1,
+    sort_order INT UNSIGNED NOT NULL DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_store_menu_options_group (group_id),
+    FOREIGN KEY (group_id) REFERENCES store_menu_item_option_groups(id) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS merchant_help_tickets (

@@ -1,6 +1,6 @@
 # MotoBook
 
-MotoBook contains three connected apps: the Laravel customer storefront, the PHP management system (`admin/` and `A-management/`), and the React rider PWA (`A-rider/`). The Laravel app uses two MySQL databases: its own customer/order database and the management database `motobook_admin`.
+MotoBook contains the Laravel customer storefront, rider dashboard, and Super Admin panel; the PHP management workspace (`A-management/`); and legacy rider assets/API (`A-rider/`). Riders use `/rider/dashboard`, and Super Admins use `/admin/dashboard`; legacy dashboard URLs forward to those Laravel pages. Shared PHP sign-in/API helpers remain for compatibility. The legacy browser installer and setup/test scripts no longer execute database changes or diagnostics over HTTP; existing database records are left in place. The Laravel app uses two MySQL databases: its own customer/order database and the management database `motobook_admin`.
 
 ## Local setup on Windows/XAMPP
 
@@ -35,7 +35,7 @@ For Apple sign-in dependency installation, enable the bundled sodium extension i
    npm run build
    ```
 
-6. Build the rider PWA:
+6. Build the rider PWA assets and API client (the rider landing page is served by Laravel):
 
    ```powershell
    Set-Location A-rider

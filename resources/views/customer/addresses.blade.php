@@ -34,13 +34,13 @@
                     @csrf @method('PATCH')
                     <div class="auth-field">
                         <label for="latitude-{{ $address->id }}" class="auth-label">Delivery latitude</label>
-                        <input type="number" step="0.0000001" id="latitude-{{ $address->id }}" name="latitude" class="auth-input auth-input-plain" value="{{ $address->latitude }}" placeholder="e.g. 11.5850" required>
+                        <input type="number" step="0.0000001" id="latitude-{{ $address->id }}" name="latitude" class="auth-input auth-input-plain" value="{{ $address->latitude }}" placeholder="e.g. 13.4110" required>
                     </div>
                     <div class="auth-field">
                         <label for="longitude-{{ $address->id }}" class="auth-label">Delivery longitude</label>
-                        <input type="number" step="0.0000001" id="longitude-{{ $address->id }}" name="longitude" class="auth-input auth-input-plain" value="{{ $address->longitude }}" placeholder="e.g. 122.7511" required>
+                        <input type="number" step="0.0000001" id="longitude-{{ $address->id }}" name="longitude" class="auth-input auth-input-plain" value="{{ $address->longitude }}" placeholder="e.g. 121.1800" required>
                     </div>
-                    <div data-location-picker data-map-picker data-latitude-target="latitude-{{ $address->id }}" data-longitude-target="longitude-{{ $address->id }}">
+                    <div data-location-picker data-map-picker data-latitude-target="latitude-{{ $address->id }}" data-longitude-target="longitude-{{ $address->id }}" data-boundary-url="{{ asset('data/oriental-mindoro-boundary.geojson') }}">
                         <p class="location-map-instructions">Tap the map or drag the pin to set the delivery point.</p>
                         <div class="location-map" data-location-map aria-label="Map to choose delivery location"></div>
                         <button type="button" class="btn-secondary">Use my current location</button>
@@ -82,13 +82,13 @@
         </div>
         <div class="auth-field">
             <label for="new-latitude" class="auth-label">Delivery latitude</label>
-            <input type="number" step="0.0000001" id="new-latitude" name="latitude" class="auth-input auth-input-plain" value="{{ old('latitude') }}" placeholder="e.g. 11.5850" required>
+            <input type="number" step="0.0000001" id="new-latitude" name="latitude" class="auth-input auth-input-plain" value="{{ old('latitude') }}" placeholder="e.g. 13.4110" required>
         </div>
         <div class="auth-field">
             <label for="new-longitude" class="auth-label">Delivery longitude</label>
-            <input type="number" step="0.0000001" id="new-longitude" name="longitude" class="auth-input auth-input-plain" value="{{ old('longitude') }}" placeholder="e.g. 122.7511" required>
+            <input type="number" step="0.0000001" id="new-longitude" name="longitude" class="auth-input auth-input-plain" value="{{ old('longitude') }}" placeholder="e.g. 121.1800" required>
         </div>
-        <div data-location-picker data-map-picker data-latitude-target="new-latitude" data-longitude-target="new-longitude">
+        <div data-location-picker data-map-picker data-latitude-target="new-latitude" data-longitude-target="new-longitude" data-boundary-url="{{ asset('data/oriental-mindoro-boundary.geojson') }}">
             <p class="location-map-instructions">Tap the map or drag the pin to set the delivery point.</p>
             <div class="location-map" data-location-map aria-label="Map to choose delivery location"></div>
             <button type="button" class="btn-secondary">Use my current location</button>

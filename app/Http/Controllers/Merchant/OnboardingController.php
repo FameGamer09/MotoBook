@@ -11,7 +11,7 @@ class OnboardingController extends Controller
 {
     public function show(Request $request)
     {
-        $store = $request->user()->store;
+        $store = $request->user()->currentStore();
 
         if ($store && $request->user()->status === 'active') {
             return redirect()->route('merchant.dashboard');
@@ -22,7 +22,7 @@ class OnboardingController extends Controller
 
     public function store(Request $request)
     {
-        if ($request->user()->store) {
+        if ($request->user()->currentStore()) {
             return redirect()->route(
                 $request->user()->status === 'active' ? 'merchant.dashboard' : 'merchant.onboarding'
             );

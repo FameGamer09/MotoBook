@@ -11,7 +11,6 @@ runOperationsMigration($pdo);
 
 $statusFilter = $_GET['status'] ?? 'all';
 $searchQuery = trim((string) ($_GET['q'] ?? ''));
-
 $sql = 'SELECT o.*, ps.store_name, r.full_name AS rider_name, r.rider_code
         FROM orders o
         LEFT JOIN partnership_stores ps ON ps.id = o.store_id
@@ -21,9 +20,8 @@ $params = [];
 
 if ($statusFilter !== 'all') {
     if ($statusFilter === 'delayed') {
-        $threshold = 35;
         $sql .= " AND o.order_status NOT IN ('delivered','cancelled') AND (o.order_status = 'delayed' OR TIMESTAMPDIFF(MINUTE, o.created_at, NOW()) > ?)";
-        $params[] = $threshold;
+        $params[] = 35;
     } else {
         $sql .= ' AND o.order_status = ?';
         $params[] = $statusFilter;

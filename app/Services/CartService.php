@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\CustomerCart;
 use App\Models\MenuItem;
 use App\Models\Store;
+use App\Models\SystemSetting;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -161,6 +162,11 @@ class CartService
 
     private function globalDeliveryFee(): float
     {
+        $configuredFee = SystemSetting::get('global_delivery_fee');
+        if (is_numeric($configuredFee) && (float) $configuredFee >= 0) {
+            return round((float) $configuredFee, 2);
+        }
+
         try {
             $fee = DB::connection('management')
                 ->table('platform_settings')

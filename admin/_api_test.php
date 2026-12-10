@@ -2,6 +2,11 @@
 
 declare(strict_types=1);
 
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
 $apiBase = 'http://localhost/IM-101/motobook/admin/api/v1/index.php';
 
 function req(string $url, string $method = 'GET', ?string $body = null, array $headers = []) {

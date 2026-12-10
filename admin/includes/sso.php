@@ -392,7 +392,7 @@ function ssoAuthenticate(PDO $pdo, string $email, string $password, string $base
             'ok' => true,
             'panel' => 'admin',
             'role' => 'super_admin',
-            'url' => $baseUrl.'/admin/dashboard.php',
+            'url' => $baseUrl.'/admin/dashboard',
             'data' => [
                 'id' => (int) $admin['id'],
                 'name' => (string) $admin['name'],
@@ -528,7 +528,7 @@ function ssoAuthenticate(PDO $pdo, string $email, string $password, string $base
             'ok' => true,
             'panel' => 'rider',
             'role' => 'rider',
-            'url' => $baseUrl.'/A-rider/',
+            'url' => $baseUrl.'/rider/dashboard',
             'data' => [
                 'id' => (int) $rider['id'],
                 'rider_code' => (string) $rider['rider_code'],

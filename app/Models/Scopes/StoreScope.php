@@ -17,8 +17,10 @@ class StoreScope implements Scope
     {
         $user = auth()->user();
 
-        if ($user && $user->role === 'merchant' && $user->store) {
-            $builder->where($model->getTable().'.store_id', $user->store->id);
+        $store = $user?->currentStore();
+
+        if ($store) {
+            $builder->where($model->getTable().'.store_id', $store->id);
         }
     }
 }

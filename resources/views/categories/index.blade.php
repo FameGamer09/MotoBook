@@ -7,7 +7,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
             <h2 class="text-lg font-semibold text-ink tracking-tight">Categories</h2>
-            <p class="text-sm text-ink-subtle mt-1">Organize products into searchable groups for faster POS access.</p>
+            <p class="text-sm text-ink-subtle mt-1">Organize products into searchable groups.</p>
         </div>
     </div>
 
