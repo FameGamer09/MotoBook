@@ -6,6 +6,7 @@ require_once __DIR__ . '/includes/functions.php';
 requireLogin();
 
 $pdo = getDBConnection();
+$allowedStaffRoles = ['order_approver', 'support_representative', 'store_operator'];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && verifyCsrf($_POST['csrf_token'] ?? null)) {
     $action = $_POST['action'] ?? '';
@@ -15,6 +16,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && verifyCsrf($_POST['csrf_token'] ?? 
         $email = trim($_POST['email'] ?? '');
         $phone = trim($_POST['phone'] ?? '');
         $role = $_POST['role'] ?? 'store_operator';
+        if (! in_array($role, $allowedStaffRoles, true)) {
+            flash('error', 'Select a supported staff role.');
+            redirect('/staff.php');
+        }
+
         $storeId = (int) ($_POST['store_id'] ?? 0);
         $password = $_POST['password'] ?? 'password123';
 
@@ -30,6 +36,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && verifyCsrf($_POST['csrf_token'] ?? 
     if ($action === 'update_staff') {
         $staffId = (int) ($_POST['staff_id'] ?? 0);
         if ($staffId > 0) {
+            $role = $_POST['role'] ?? 'store_operator';
+            if (! in_array($role, $allowedStaffRoles, true)) {
+                flash('error', 'Select a supported staff role.');
+                redirect('/staff.php');
+            }
+
             $storeId = (int) ($_POST['store_id'] ?? 0);
             $storeIdVal = $storeId > 0 ? $storeId : null;
             $stmt = $pdo->prepare('UPDATE staff SET full_name = ?, email = ?, phone = ?, store_id = ?, role = ?, shift_status = ? WHERE id = ?');
@@ -38,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && verifyCsrf($_POST['csrf_token'] ?? 
                 trim($_POST['email'] ?? ''),
                 trim($_POST['phone'] ?? ''),
                 $storeIdVal,
-                $_POST['role'] ?? 'store_operator',
+                $role,
                 $_POST['shift_status'] ?? 'off_shift',
                 $staffId,
             ]);
@@ -67,6 +79,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && verifyCsrf($_POST['csrf_token'] ?? 
 
 $search = trim($_GET['search'] ?? '');
 $roleFilter = $_GET['role'] ?? '';
+if (! in_array($roleFilter, array_merge([''], $allowedStaffRoles), true)) {
+    $roleFilter = '';
+}
 
 $pageTitle = 'Staff Management';
 include __DIR__ . '/includes/header.php';
@@ -100,6 +115,9 @@ $stores = $pdo->query('SELECT id, store_name FROM partnership_stores ORDER BY st
 
 <?php if ($msg = flash('success')): ?>
     <div class="alert alert-success"><?= e($msg) ?></div>
+<?php endif; ?>
+<?php if ($msg = flash('error')): ?>
+    <div class="alert alert-danger"><?= e($msg) ?></div>
 <?php endif; ?>
 
 <div class="card">
@@ -136,7 +154,6 @@ $stores = $pdo->query('SELECT id, store_name FROM partnership_stores ORDER BY st
                     <label>Role / Permissions</label>
                     <select name="role" class="form-control" required>
                         <option value="order_approver">Order Approver</option>
-                        <option value="inventory_manager">Inventory Manager</option>
                         <option value="support_representative">Support Representative</option>
                         <option value="store_operator">Store Operator</option>
                     </select>
@@ -167,7 +184,6 @@ $stores = $pdo->query('SELECT id, store_name FROM partnership_stores ORDER BY st
                 <select name="role" class="form-control">
                     <option value="">All Roles</option>
                     <option value="order_approver" <?= $roleFilter === 'order_approver' ? 'selected' : '' ?>>Order Approver</option>
-                    <option value="inventory_manager" <?= $roleFilter === 'inventory_manager' ? 'selected' : '' ?>>Inventory Manager</option>
                     <option value="support_representative" <?= $roleFilter === 'support_representative' ? 'selected' : '' ?>>Support Representative</option>
                     <option value="store_operator" <?= $roleFilter === 'store_operator' ? 'selected' : '' ?>>Store Operator</option>
                 </select>
@@ -268,7 +284,6 @@ $stores = $pdo->query('SELECT id, store_name FROM partnership_stores ORDER BY st
                                             <label>Role</label>
                                             <select name="role" class="form-control">
                                                 <option value="order_approver" <?= $staff['role'] === 'order_approver' ? 'selected' : '' ?>>Order Approver</option>
-                                                <option value="inventory_manager" <?= $staff['role'] === 'inventory_manager' ? 'selected' : '' ?>>Inventory Manager</option>
                                                 <option value="support_representative" <?= $staff['role'] === 'support_representative' ? 'selected' : '' ?>>Support Representative</option>
                                                 <option value="store_operator" <?= $staff['role'] === 'store_operator' ? 'selected' : '' ?>>Store Operator</option>
                                             </select>

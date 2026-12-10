@@ -79,10 +79,6 @@ class DashboardController extends Controller
             return redirect()->route('admin.dashboard');
         }
 
-        if ($user->role === 'inventory_manager') {
-            return redirect()->route('products.index');
-        }
-
         if ($user->role === 'support') {
             return redirect()->route('admin.support.index');
         }

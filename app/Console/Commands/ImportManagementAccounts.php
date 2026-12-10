@@ -137,10 +137,15 @@ class ImportManagementAccounts extends Command
 
         foreach ($connection->table('staff')->whereNotNull('email')->whereNotNull('password')->orderBy('id')->get() as $row) {
             $role = (string) ($row->role ?? 'store_operator');
+            if ($role === 'inventory_manager') {
+                $this->warn('Skipped a legacy inventory-manager account because the role has been retired.');
+
+                continue;
+            }
+
             $mappedRole = match ($role) {
                 'super_admin' => 'super_admin',
                 'order_approver' => 'ops_manager',
-                'inventory_manager' => 'inventory_manager',
                 'support_representative' => 'support',
                 'store_operator' => 'store_manager',
                 default => 'support',

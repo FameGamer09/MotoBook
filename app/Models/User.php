@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
@@ -15,6 +16,20 @@ class User extends Authenticatable
 {
     use HasFactory, Notifiable;
 
+    public const STAFF_ROLES = [
+        'cashier' => 'Operations staff',
+        'ops_manager' => 'Order Approver',
+        'support' => 'Support Representative',
+        'store_manager' => 'Store Manager',
+    ];
+
+    public const ASSIGNABLE_STAFF_ROLES = [
+        'cashier' => 'Operations staff',
+        'ops_manager' => 'Order Approver',
+        'support' => 'Support Representative',
+        'store_manager' => 'Store Manager',
+    ];
+
     protected $fillable = [
         'name',
         'email',
@@ -25,6 +40,7 @@ class User extends Authenticatable
         'legacy_account_source',
         'legacy_account_id',
         'management_store_id',
+        'assigned_store_id',
         'avatar',
         'status',
         'customer_settings',
@@ -56,6 +72,10 @@ class User extends Authenticatable
             return $this->store;
         }
 
+        if ($this->role === 'store_manager' && $this->assigned_store_id) {
+            return $this->assignedStore;
+        }
+
         if ($this->role === 'store_manager' && $this->management_store_id) {
             return Store::withoutGlobalScopes()
                 ->where('management_store_id', $this->management_store_id)
@@ -63,6 +83,11 @@ class User extends Authenticatable
         }
 
         return null;
+    }
+
+    public function assignedStore(): BelongsTo
+    {
+        return $this->belongsTo(Store::class, 'assigned_store_id');
     }
 
     public function riderProfile(): HasOne

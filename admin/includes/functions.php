@@ -223,7 +223,6 @@ function roleLabel(string $role): string
     $labels = [
         'super_admin' => 'Super Admin',
         'order_approver' => 'Order Approver',
-        'inventory_manager' => 'Inventory Manager',
         'support_representative' => 'Support Representative',
         'store_operator' => 'Store Operator',
     ];

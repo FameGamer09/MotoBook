@@ -352,7 +352,6 @@ function roleLabel(string $role): string
     $labels = [
         'super_admin' => 'Super Admin',
         'order_approver' => 'Order Approver',
-        'inventory_manager' => 'Inventory Manager',
         'support_representative' => 'Support Representative',
         'store_operator' => 'Store Operator',
         'operations_manager' => 'Operations Manager',
@@ -1114,7 +1113,7 @@ function canDeleteMenu(?array $user): bool
     if ($type === 'platform_staff') {
         $role = $user['role'] ?? '';
 
-        return in_array($role, ['inventory_manager', 'order_approver'], true);
+        return $role === 'order_approver';
     }
     if ($type === 'store_owner') {
         return true;

@@ -48,6 +48,16 @@ function runOperationsMigration(PDO $pdo): void
         $pdo->exec($statement);
     }
 
+    $staffRoleColumn = $pdo->query("SHOW COLUMNS FROM staff LIKE 'role'")->fetch(PDO::FETCH_ASSOC);
+    if ($staffRoleColumn !== false && str_contains((string) $staffRoleColumn['Type'], 'inventory_manager')) {
+        $inventoryManagerCount = (int) $pdo->query("SELECT COUNT(*) FROM staff WHERE role = 'inventory_manager'")->fetchColumn();
+        if ($inventoryManagerCount > 0) {
+            throw new RuntimeException('Remove Inventory Manager staff accounts before retiring that database role.');
+        }
+
+        $pdo->exec("ALTER TABLE staff MODIFY COLUMN role ENUM('super_admin','order_approver','support_representative','store_operator') NULL DEFAULT 'store_operator'");
+    }
+
     if (! columnExists($pdo, 'staff', 'staff_type')) {
         $pdo->exec("ALTER TABLE staff ADD COLUMN staff_type ENUM('platform','store') NOT NULL DEFAULT 'platform' AFTER role");
     }
